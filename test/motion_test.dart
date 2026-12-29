@@ -1,6 +1,7 @@
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sari_scan/components/brand/record_row.dart';
 import 'package:sari_scan/components/back_to_top_button.dart';
 import 'package:sari_scan/components/change_highlight.dart';
 import 'package:sari_scan/components/changing_figure.dart';
@@ -15,6 +16,7 @@ import 'package:sari_scan/l10n/app_localizations.dart';
 import 'package:sari_scan/models.dart';
 import 'package:sari_scan/pages/mga_utang/add_entry_sheet.dart';
 import 'package:sari_scan/pages/mga_utang/customer_ledger_page.dart';
+import 'package:sari_scan/pages/mga_utang/mga_utang_page.dart';
 import 'package:sari_scan/pages/mga_utang/pick_customer_sheet.dart';
 
 Widget _wrap(Widget child) => MaterialApp(
@@ -22,6 +24,12 @@ Widget _wrap(Widget child) => MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: child,
+    );
+
+Future<void> _addDebt(int customerId, double amount) => insertEntry(
+      customerId: customerId,
+      type: UtangType.debt,
+      amount: amount,
     );
 
 void main() {
@@ -138,6 +146,105 @@ void main() {
       await tester.tap(find.text('+₱50.00'));
       await tester.pumpAndSettle();
       expect(find.text('Edit entry'), findsOneWidget);
+    });
+  });
+
+  group('opening a customer', () {
+    late int customerId;
+    setUp(() async {
+      customerId = await insertCustomer(Customer(name: 'Aling Rosa'));
+      await _addDebt(customerId, 500);
+      await insertCustomer(Customer(name: 'Mang Berto'));
+    });
+
+    Future<void> openLedger(WidgetTester tester) async {
+      await tester.pumpWidget(_wrap(const MgaUtangPage()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Aling Rosa'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CustomerLedgerPage), findsOneWidget);
+    }
+
+    testWidgets('never shows the old balance once it has started to appear',
+        (tester) async {
+      await openLedger(tester);
+      await _addDebt(customerId, 50);
+      await tester.pageBack();
+
+      // The first 50 ms are left out: the row is still invisible.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      for (var i = 0; i < 20; i++) {
+        final oldBalance = find.descendant(
+          of: find.byType(RecordRow),
+          matching: find.text('₱500.00'),
+        );
+        expect(oldBalance, findsNothing);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await tester.pumpAndSettle();
+      expect(find.text('₱550.00'), findsWidgets);
+      expect(find.byType(CustomerLedgerPage), findsNothing);
+    });
+
+    testWidgets('closes safely when the customer was moved to trash',
+        (tester) async {
+      await openLedger(tester);
+      final customer = (await getCustomer(customerId))!;
+      await setCustomerTrashed(customerId, true);
+      Navigator.of(tester.element(find.byType(CustomerLedgerPage)))
+          .pop(customer);
+      await tester.pumpAndSettle();
+
+      expect(find.widgetWithText(RecordRow, 'Aling Rosa'), findsNothing);
+      expect(find.text('Mang Berto'), findsOneWidget);
+      expect(find.text('Undo'), findsOneWidget);
+    });
+
+    testWidgets('going back right after a tap keeps the row', (tester) async {
+      await tester.pumpWidget(_wrap(const MgaUtangPage()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Aling Rosa'));
+      await tester.pump();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      // The first press came before the ledger had moved, so it is still open.
+      if (find.byType(CustomerLedgerPage).evaluate().isNotEmpty) {
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('Aling Rosa').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('a double tap opens the ledger once', (tester) async {
+      await tester.pumpWidget(_wrap(const MgaUtangPage()));
+      await tester.pumpAndSettle();
+      final row = tester.getCenter(find.text('Aling Rosa'));
+      await tester.tapAt(row);
+      await tester.tapAt(row);
+      await tester.pumpAndSettle();
+      expect(
+          find.byType(CustomerLedgerPage, skipOffstage: false), findsOneWidget);
+    });
+
+    testWidgets('opens and closes at once when animations are turned off',
+        (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      await tester.pumpWidget(_wrap(const MgaUtangPage()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Aling Rosa'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1));
+
+      final ledger = find.byType(CustomerLedgerPage);
+      expect(tester.getSize(ledger), tester.getSize(find.byType(MaterialApp)));
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Aling Rosa').hitTestable(), findsOneWidget);
     });
   });
 

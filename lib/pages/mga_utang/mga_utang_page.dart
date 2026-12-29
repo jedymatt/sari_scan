@@ -1,3 +1,4 @@
+import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
 import 'package:sari_scan/components/back_to_top_button.dart';
 import 'package:sari_scan/components/balance_text.dart';
@@ -12,6 +13,7 @@ import 'package:sari_scan/components/sort_button.dart';
 import 'package:sari_scan/core/currency.dart';
 import 'package:sari_scan/core/date_format.dart';
 import 'package:sari_scan/core/feedback.dart';
+import 'package:sari_scan/core/motion.dart';
 import 'package:sari_scan/core/search.dart';
 import 'package:sari_scan/core/trash.dart';
 import 'package:sari_scan/db.dart';
@@ -133,12 +135,16 @@ class _MgaUtangPageState extends State<MgaUtangPage>
   }
 
   Future<void> _openLedger(int customerId) async {
-    // The ledger pops with the customer when it moved them to trash.
     final trashed = await Navigator.of(context).push<Customer>(
       MaterialPageRoute(
         builder: (context) => CustomerLedgerPage(customerId: customerId),
       ),
     );
+    await _onLedgerClosed(trashed);
+  }
+
+  /// The ledger pops with the customer when it moved them to trash.
+  Future<void> _onLedgerClosed(Customer? trashed) async {
     if (!mounted) return;
     await _load();
     if (trashed != null && mounted) _showMovedToTrash(trashed);
@@ -245,10 +251,9 @@ class _MgaUtangPageState extends State<MgaUtangPage>
           SliverToBoxAdapter(child: _buildSummary(l10n, customers)),
         SliverList.builder(
           itemCount: visible.length,
-          itemBuilder: (context, index) => highlightable(
-            id: visible[index].customer.id!,
-            row: _buildRow(l10n, visible[index]),
-          ),
+          itemBuilder: (context, index) =>
+              _buildExpandingRow(l10n, visible[index]),
+          findChildIndexCallback: (key) => _findRowIndex(visible, key),
         ),
         const SliverPadding(padding: EdgeInsets.only(bottom: 24)),
       ],
@@ -323,7 +328,63 @@ class _MgaUtangPageState extends State<MgaUtangPage>
     return item.customer.phone;
   }
 
-  Widget _buildRow(AppLocalizations l10n, CustomerWithBalance item) {
+  /// A row that grows into the customer's ledger, and shrinks back into place.
+  Widget _buildExpandingRow(AppLocalizations l10n, CustomerWithBalance item) {
+    final customerId = item.customer.id!;
+    final surface = Theme.of(context).colorScheme.surface;
+
+    return OpenContainer<Customer>(
+      key: ValueKey(customerId),
+      transitionDuration: Motion.page,
+      closedColor: surface,
+      openColor: surface,
+      closedElevation: 0,
+      openElevation: 0,
+      closedShape: const RoundedRectangleBorder(),
+      clipBehavior: Clip.none,
+      // The row handles its own taps, as it also has an add button.
+      tappable: false,
+      onClosed: _onLedgerClosed,
+      openBuilder: (context, _) => PopScope(
+        canPop: _hasStartedOpening(context),
+        child: CustomerLedgerPage(customerId: customerId),
+      ),
+      // The closing ledger keeps the builder it was opened with. Looking the
+      // customer up again stops it from showing the balance from back then.
+      closedBuilder: (context, openLedger) => highlightable(
+        id: customerId,
+        row: _buildRow(
+          l10n,
+          _findCustomer(customerId) ?? item,
+          // OpenContainer leaves the row blank if it closes without moving.
+          onTap: Motion.isOff(context)
+              ? () => _openLedger(customerId)
+              : openLedger,
+        ),
+      ),
+    );
+  }
+
+  /// False only for the first frame. Going back during it would leave the row
+  /// blank, as OpenContainer never gets to see its closing animation end.
+  static bool _hasStartedOpening(BuildContext context) =>
+      ModalRoute.of(context)!.animation!.value > 0;
+
+  /// Lets a row keep its state when the list is sorted again.
+  static int? _findRowIndex(List<CustomerWithBalance> visible, Key key) {
+    final index =
+        visible.indexWhere((item) => ValueKey(item.customer.id!) == key);
+    return index == -1 ? null : index;
+  }
+
+  CustomerWithBalance? _findCustomer(int id) =>
+      _customers?.where((item) => item.customer.id == id).firstOrNull;
+
+  Widget _buildRow(
+    AppLocalizations l10n,
+    CustomerWithBalance item, {
+    required VoidCallback onTap,
+  }) {
     return RecordRow(
       title: item.customer.name,
       subtitle: _describeActivity(l10n, item),
@@ -333,7 +394,7 @@ class _MgaUtangPageState extends State<MgaUtangPage>
         onPressed: () => _addUtang(item),
         icon: const Icon(Icons.add),
       ),
-      onTap: () => _openLedger(item.customer.id!),
+      onTap: onTap,
     );
   }
 }

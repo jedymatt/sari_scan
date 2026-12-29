@@ -167,6 +167,8 @@ Motion shows what changed and never delays a tap. Take durations and the curve f
 - Amounts never count up or cross-fade, because a half-way figure looks like a real one. `ChangingFigure` shows the new amount in full from the first frame.
 - `ChangeHighlight` tints the one row that a reload added or changed, on Products, Mga Utang and the ledger.
 - Nothing may move under a finger. `RunningTotalBar` keeps its space while empty and the customer picker fills its sheet, so that a quick second tap cannot hit something else.
+- A customer row grows into its ledger with `OpenContainer` from the `animations` package. It has no back gesture preview, always fills the screen, and leaves a blank row if it closes without animating, so use it only from a list row to a full page, and never with animations off. Look up current data in `closedBuilder`, which is kept from when the page opened.
+- `animations` stays on 2.x while the app imports `flutter/material.dart`; 3.0.0 needs `material_ui`.
 - No looping animations: they repaint constantly and hang `pumpAndSettle` in tests.
 
 ### Navigation
