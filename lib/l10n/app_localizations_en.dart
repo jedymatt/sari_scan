@@ -214,6 +214,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get priceAboveZero => 'Enter a price above zero';
 
   @override
+  String amountTooLarge(String max) {
+    return 'Enter $max or less';
+  }
+
+  @override
   String get useNumbersOnly => 'Use numbers only, like 1000 or 12.50';
 
   @override

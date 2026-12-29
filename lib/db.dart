@@ -104,33 +104,54 @@ Future<List<models.CustomerWithBalance>> queryCustomers(
     ..addColumns([balance, lastEntryAt]);
 
   final rows = await query.get();
-  final entriesByCustomer = await _entriesByCustomer();
+  final owingSince = await _queryOwingSince();
   return rows.map((row) {
-    final customerEntries =
-        entriesByCustomer[row.readTable(customers).id] ?? const [];
+    final customer = _toCustomer(row.readTable(customers));
     return models.CustomerWithBalance(
-      customer: _toCustomer(row.readTable(customers)),
+      customer: customer,
       balance: models.roundToCentavos(row.read(balance) ?? 0),
       lastEntryAt: row.read(lastEntryAt),
-      owingSince: models.owingSince(customerEntries),
+      owingSince: owingSince[customer.id],
     );
   }).toList();
 }
 
-/// Every customer's entries, newest first, for working out how old debts are.
-Future<Map<int, List<models.UtangEntry>>> _entriesByCustomer() async {
-  final db = _getDatabase();
-  final rows = await (db.select(db.utangEntries)
-        ..orderBy([
-          (e) => OrderingTerm.desc(e.createdAt),
-          (e) => OrderingTerm.desc(e.id),
-        ]))
-      .get();
-  final byCustomer = <int, List<models.UtangEntry>>{};
-  for (final row in rows) {
-    byCustomer.putIfAbsent(row.customerId, () => []).add(_toEntry(row));
-  }
-  return byCustomer;
+/// When each customer's current debt began, by customer id. Customers who owe
+/// nothing are left out.
+///
+/// Mirrors [models.currentEntryCount] in SQL so that the customer list does
+/// not have to load every entry.
+Future<Map<int, DateTime>> _queryOwingSince() async {
+  final rows = await _getDatabase().customSelect('''
+    WITH running AS (
+      SELECT
+        customer_id,
+        created_at,
+        ROW_NUMBER() OVER oldest_first AS position,
+        SUM(CASE type WHEN 'debt' THEN amount ELSE -amount END)
+          OVER oldest_first AS balance
+      FROM utang_entries
+      WINDOW oldest_first AS (
+        PARTITION BY customer_id ORDER BY created_at, id
+        ROWS UNBOUNDED PRECEDING
+      )
+    ),
+    last_settled AS (
+      SELECT customer_id, MAX(position) AS position
+      FROM running
+      WHERE ROUND(balance, 2) <= 0
+      GROUP BY customer_id
+    )
+    SELECT running.customer_id, MIN(running.created_at) AS owing_since
+    FROM running
+    LEFT JOIN last_settled ON last_settled.customer_id = running.customer_id
+    WHERE running.position > COALESCE(last_settled.position, 0)
+    GROUP BY running.customer_id
+  ''').get();
+  return {
+    for (final row in rows)
+      row.read<int>('customer_id'): row.read<DateTime>('owing_since'),
+  };
 }
 
 /// Looks up a single customer by id, whether active or trashed.
@@ -173,15 +194,15 @@ Future<int> purgeExpiredTrash({Duration retention = trashRetention}) async {
   final db = _getDatabase();
   final cutoff = DateTime.now().subtract(retention);
   return db.transaction(() async {
-    final expired = await (db.select(db.customers)
-          ..where((c) => c.deletedAt.isSmallerThanValue(cutoff)))
-        .get();
-    if (expired.isEmpty) return 0;
-    final ids = expired.map((c) => c.id).toList();
-    await (db.delete(db.utangEntries)..where((e) => e.customerId.isIn(ids)))
+    final expiredIds = db.selectOnly(db.customers)
+      ..addColumns([db.customers.id])
+      ..where(db.customers.deletedAt.isSmallerThanValue(cutoff));
+    await (db.delete(db.utangEntries)
+          ..where((e) => e.customerId.isInQuery(expiredIds)))
         .go();
-    await (db.delete(db.customers)..where((c) => c.id.isIn(ids))).go();
-    return ids.length;
+    return (db.delete(db.customers)
+          ..where((c) => c.deletedAt.isSmallerThanValue(cutoff)))
+        .go();
   });
 }
 
@@ -248,15 +269,6 @@ Future<void> restoreEntry(models.UtangEntry entry) async {
         note: Value(entry.note),
         createdAt: Value(entry.createdAt!),
       ));
-}
-
-Future<double> totalOutstanding() async {
-  final withBalance = await queryCustomers();
-  var total = 0.0;
-  for (final c in withBalance) {
-    if (c.balance > 0) total += c.balance;
-  }
-  return total;
 }
 
 models.Customer _toCustomer(Customer row) => models.Customer(

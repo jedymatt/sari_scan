@@ -33,7 +33,6 @@ class MgaUtangPage extends StatefulWidget {
 class _MgaUtangPageState extends State<MgaUtangPage> {
   final _searchController = TextEditingController();
   List<CustomerWithBalance>? _customers;
-  double _total = 0;
   bool _loadFailed = false;
   _CustomerSort _sort = _CustomerSort.biggest;
 
@@ -59,11 +58,9 @@ class _MgaUtangPageState extends State<MgaUtangPage> {
   Future<void> _load() async {
     try {
       final customers = await queryCustomers();
-      final total = await totalOutstanding();
       if (!mounted) return;
       setState(() {
         _customers = customers;
-        _total = total;
         _loadFailed = false;
       });
     } catch (error, stack) {
@@ -211,12 +208,17 @@ class _MgaUtangPageState extends State<MgaUtangPage> {
     }
 
     final searching = _searchController.text.trim().isNotEmpty;
-    return ListView(
+    return CustomScrollView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: const EdgeInsets.only(top: 16, bottom: 24),
-      children: [
-        if (!searching) _buildSummary(l10n, customers),
-        for (final item in visible) _buildRow(l10n, item),
+      slivers: [
+        const SliverPadding(padding: EdgeInsets.only(top: 16)),
+        if (!searching)
+          SliverToBoxAdapter(child: _buildSummary(l10n, customers)),
+        SliverList.builder(
+          itemCount: visible.length,
+          itemBuilder: (context, index) => _buildRow(l10n, visible[index]),
+        ),
+        const SliverPadding(padding: EdgeInsets.only(bottom: 24)),
       ],
     );
   }
@@ -225,6 +227,7 @@ class _MgaUtangPageState extends State<MgaUtangPage> {
       AppLocalizations l10n, List<CustomerWithBalance> customers) {
     final theme = Theme.of(context);
     final owing = customers.where((item) => item.balance > 0).length;
+    final total = totalOutstanding(customers);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -235,9 +238,9 @@ class _MgaUtangPageState extends State<MgaUtangPage> {
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
-              phpFormat.format(_total),
+              phpFormat.format(total),
               style: theme.textTheme.displaySmall?.copyWith(
-                color: _total > 0
+                color: total > 0
                     ? theme.colorScheme.error
                     : theme.colorScheme.secondary,
               ),

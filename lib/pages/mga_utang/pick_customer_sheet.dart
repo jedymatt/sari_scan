@@ -10,7 +10,7 @@ import 'package:sari_scan/models.dart';
 
 /// Asks whose utang it is. Resolves to null when dismissed.
 Future<Customer?> showPickCustomerSheet(BuildContext context) =>
-    showFormSheet(context, form: const CustomerPicker());
+    showScrollableSheet(context, scrollable: const CustomerPicker());
 
 class CustomerPicker extends StatefulWidget {
   const CustomerPicker({super.key});
@@ -67,36 +67,59 @@ class _CustomerPickerState extends State<CustomerPicker> {
           textOf: (item) =>
               '${item.customer.name} ${item.customer.phone ?? ''}',
         );
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SheetTitle(l10n.whoseUtang),
-            TextField(
-              controller: _nameController,
-              textCapitalization: TextCapitalization.words,
-              decoration: InputDecoration(
-                hintText: l10n.searchCustomers,
-                prefixIcon: const Icon(Icons.search),
+        return CustomScrollView(
+          shrinkWrap: true,
+          slivers: [
+            SliverPadding(
+              padding: sheetPadding,
+              sliver: SliverMainAxisGroup(
+                slivers: [
+                  SliverToBoxAdapter(child: _buildSearch(l10n)),
+                  SliverList.builder(
+                    itemCount: matches.length,
+                    itemBuilder: (context, index) => _buildRow(matches[index]),
+                  ),
+                  if (name.isNotEmpty && matches.isEmpty)
+                    SliverToBoxAdapter(
+                      child: FilledButton(
+                        onPressed: () => _addCustomer(name),
+                        child: Text(l10n.addNamed(name)),
+                      ),
+                    ),
+                ],
               ),
             ),
-            const SizedBox(height: 8),
-            if (_failed) SaveFailedText(l10n.saveFailed),
-            for (final item in matches)
-              RecordRow(
-                title: item.customer.name,
-                subtitle: item.customer.phone,
-                amount: BalanceText(item.balance),
-                onTap: () => Navigator.of(context).pop(item.customer),
-              ),
-            if (name.isNotEmpty && matches.isEmpty)
-              FilledButton(
-                onPressed: () => _addCustomer(name),
-                child: Text(l10n.addNamed(name)),
-              ),
           ],
         );
       },
+    );
+  }
+
+  Widget _buildSearch(AppLocalizations l10n) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SheetTitle(l10n.whoseUtang),
+        TextField(
+          controller: _nameController,
+          textCapitalization: TextCapitalization.words,
+          decoration: InputDecoration(
+            hintText: l10n.searchCustomers,
+            prefixIcon: const Icon(Icons.search),
+          ),
+        ),
+        const SizedBox(height: 8),
+        if (_failed) SaveFailedText(l10n.saveFailed),
+      ],
+    );
+  }
+
+  Widget _buildRow(CustomerWithBalance item) {
+    return RecordRow(
+      title: item.customer.name,
+      subtitle: item.customer.phone,
+      amount: BalanceText(item.balance),
+      onTap: () => Navigator.of(context).pop(item.customer),
     );
   }
 }

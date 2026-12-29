@@ -291,55 +291,74 @@ class _CustomerLedgerPageState extends State<CustomerLedgerPage> {
       return const Center(child: CircularProgressIndicator());
     }
 
-    return ListView(
-      padding: const EdgeInsets.only(bottom: 24),
-      children: [
-        _BalanceCard(balance: _balance, phone: customer.phone),
-        if (customer.isTrashed)
-          _TrashNotice(
-            text: l10n.deletesInDays(
-                daysUntilPurge(customer.deletedAt!, DateTime.now())),
-          ),
-        if (_entries.isEmpty)
-          Padding(
-            padding: const EdgeInsets.all(32),
-            child: Text(l10n.noEntriesYet, textAlign: TextAlign.center),
-          ),
+    return CustomScrollView(
+      slivers: [
+        SliverList.list(
+          children: [
+            _BalanceCard(balance: _balance, phone: customer.phone),
+            if (customer.isTrashed)
+              _TrashNotice(
+                text: l10n.deletesInDays(
+                    daysUntilPurge(customer.deletedAt!, DateTime.now())),
+              ),
+            if (_entries.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(32),
+                child: Text(l10n.noEntriesYet, textAlign: TextAlign.center),
+              ),
+          ],
+        ),
         ..._buildHistory(l10n, canEdit: !customer.isTrashed),
+        const SliverPadding(padding: EdgeInsets.only(bottom: 24)),
       ],
     );
   }
 
+  /// The entries as slivers, so a long ledger only builds what is on screen.
   List<Widget> _buildHistory(AppLocalizations l10n, {required bool canEdit}) {
-    final dates = entryDateFormat(Localizations.localeOf(context));
-    final today = dates.format(DateTime.now());
     final balances = runningBalances(_entries);
-
     final shownCount =
         _showOlder ? _entries.length : currentEntryCount(_entries);
-
-    final rows = <Widget>[];
-    String? currentDay;
-    for (final (index, entry) in _entries.take(shownCount).indexed) {
-      final day = dates.format(entry.createdAt!);
-      if (day != currentDay) {
-        rows.add(_DayHeading(day == today ? l10n.today : day));
-        currentDay = day;
-      }
-      rows.add(_EntryRow(
-        entry: entry,
-        balanceAfter: balances[index],
-        onTap: canEdit ? () => _editEntry(entry) : null,
-      ));
-    }
     final olderCount = _entries.length - shownCount;
-    if (olderCount > 0) {
-      rows.add(TextButton(
-        onPressed: () => setState(() => _showOlder = true),
-        child: Text(l10n.showOlderEntries(olderCount)),
-      ));
+
+    return [
+      SliverList.builder(
+        itemCount: shownCount,
+        itemBuilder: (context, index) {
+          final entry = _entries[index];
+          final dayHeading = _dayHeadingAt(l10n, index);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (dayHeading != null) _DayHeading(dayHeading),
+              _EntryRow(
+                entry: entry,
+                balanceAfter: balances[index],
+                onTap: canEdit ? () => _editEntry(entry) : null,
+              ),
+            ],
+          );
+        },
+      ),
+      if (olderCount > 0)
+        SliverToBoxAdapter(
+          child: TextButton(
+            onPressed: () => setState(() => _showOlder = true),
+            child: Text(l10n.showOlderEntries(olderCount)),
+          ),
+        ),
+    ];
+  }
+
+  /// The day to show above the entry at [index], or null when the entry above
+  /// it is from the same day.
+  String? _dayHeadingAt(AppLocalizations l10n, int index) {
+    final dates = entryDateFormat(Localizations.localeOf(context));
+    final day = dates.format(_entries[index].createdAt!);
+    if (index > 0 && dates.format(_entries[index - 1].createdAt!) == day) {
+      return null;
     }
-    return rows;
+    return day == dates.format(DateTime.now()) ? l10n.today : day;
   }
 }
 

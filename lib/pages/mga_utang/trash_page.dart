@@ -81,18 +81,19 @@ class _TrashPageState extends State<TrashPage> {
     }
 
     final bottomInset = MediaQuery.paddingOf(context).bottom;
-    return ListView(
+    return ListView.builder(
       padding: EdgeInsets.only(top: 16, bottom: 24 + bottomInset),
-      children: [
-        for (final item in customers)
-          RecordRow(
-            title: item.customer.name,
-            subtitle: l10n.deletesInDays(
-                daysUntilPurge(item.customer.deletedAt!, DateTime.now())),
-            amount: BalanceText(item.balance),
-            onTap: () => _openLedger(item.customer.id!),
-          ),
-      ],
+      itemCount: customers.length,
+      itemBuilder: (context, index) {
+        final item = customers[index];
+        return RecordRow(
+          title: item.customer.name,
+          subtitle: l10n.deletesInDays(
+              daysUntilPurge(item.customer.deletedAt!, DateTime.now())),
+          amount: BalanceText(item.balance),
+          onTap: () => _openLedger(item.customer.id!),
+        );
+      },
     );
   }
 }

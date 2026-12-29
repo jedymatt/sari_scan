@@ -111,12 +111,6 @@ int currentEntryCount(List<UtangEntry> newestFirst) {
       : settledAt;
 }
 
-/// When the debt in [newestFirst] began, or null if nothing is owed.
-DateTime? owingSince(List<UtangEntry> newestFirst) {
-  if (balanceOf(newestFirst) <= 0) return null;
-  return newestFirst[currentEntryCount(newestFirst) - 1].createdAt;
-}
-
 class Customer {
   final int? id;
   final String name;
@@ -185,4 +179,12 @@ class CustomerWithBalance {
     this.lastEntryAt,
     this.owingSince,
   });
+}
+
+/// What the store is owed. An overpaid customer does not reduce it.
+double totalOutstanding(Iterable<CustomerWithBalance> customers) {
+  final owed = customers
+      .where((item) => item.balance > 0)
+      .fold(0.0, (sum, item) => sum + item.balance);
+  return roundToCentavos(owed);
 }

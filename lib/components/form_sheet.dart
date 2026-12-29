@@ -4,6 +4,20 @@ import 'package:sari_scan/l10n/app_localizations.dart';
 /// Opens [form] in a bottom sheet that scrolls and stays clear of both the
 /// keyboard and the system navigation bar.
 Future<T?> showFormSheet<T>(BuildContext context, {required Widget form}) {
+  return showScrollableSheet(
+    context,
+    scrollable: SingleChildScrollView(padding: sheetPadding, child: form),
+  );
+}
+
+const sheetPadding = EdgeInsets.fromLTRB(16, 12, 16, 16);
+
+/// Like [showFormSheet], for content that brings its own scroll view, such as
+/// a list too long to build all at once.
+Future<T?> showScrollableSheet<T>(
+  BuildContext context, {
+  required Widget scrollable,
+}) {
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
@@ -13,13 +27,7 @@ Future<T?> showFormSheet<T>(BuildContext context, {required Widget form}) {
     showDragHandle: false,
     builder: (context) => Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-          child: form,
-        ),
-      ),
+      child: SafeArea(top: false, child: scrollable),
     ),
   );
 }

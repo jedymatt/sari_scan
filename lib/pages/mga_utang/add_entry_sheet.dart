@@ -255,6 +255,9 @@ class _AddEntryFormState extends State<AddEntryForm> {
     if (text.trim().isEmpty) return l10n.pleaseEnterAmount;
     final amount = parseAmount(text);
     if (amount == null) return l10n.useNumbersOnly;
+    if (amount > maxAmount) {
+      return l10n.amountTooLarge(phpFormat.format(maxAmount));
+    }
     if (!isValidAmount(amount)) return l10n.pleaseEnterValidAmount;
     return null;
   }

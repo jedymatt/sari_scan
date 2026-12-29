@@ -100,7 +100,7 @@ void main() {
     await insertEntry(customerId: a, type: UtangType.debt, amount: 100);
     await insertEntry(customerId: b, type: UtangType.debt, amount: 20);
     await insertEntry(customerId: b, type: UtangType.payment, amount: 50);
-    expect(await totalOutstanding(), 100);
+    expect(totalOutstanding(await queryCustomers()), 100);
   });
 
   test('purgeExpiredTrash removes customers trashed past the cutoff', () async {

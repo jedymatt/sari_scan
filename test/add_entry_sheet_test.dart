@@ -54,7 +54,7 @@ void main() {
     await tester.enterText(find.byType(TextFormField).first, 'Infinity');
     await tester.tap(find.byType(FilledButton));
     await tester.pump();
-    expect(find.text('Enter an amount greater than zero'), findsOneWidget);
+    expect(find.text('Enter ₱9,999,999.99 or less'), findsOneWidget);
   });
 
   testWidgets('keeps the sheet and the typed amount when saving fails',
