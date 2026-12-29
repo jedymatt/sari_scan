@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sari_scan/components/back_to_top_button.dart';
 import 'package:sari_scan/components/balance_text.dart';
 import 'package:sari_scan/components/brand/empty_state.dart';
 import 'package:sari_scan/components/brand/record_row.dart';
@@ -32,6 +33,7 @@ class MgaUtangPage extends StatefulWidget {
 
 class _MgaUtangPageState extends State<MgaUtangPage> {
   final _searchController = TextEditingController();
+  final _scrollController = ScrollController();
   List<CustomerWithBalance>? _customers;
   bool _loadFailed = false;
   _CustomerSort _sort = _CustomerSort.biggest;
@@ -39,7 +41,7 @@ class _MgaUtangPageState extends State<MgaUtangPage> {
   @override
   void initState() {
     super.initState();
-    _searchController.addListener(() => setState(() {}));
+    _searchController.addListener(_showFromTop);
     _load();
   }
 
@@ -52,7 +54,14 @@ class _MgaUtangPageState extends State<MgaUtangPage> {
   @override
   void dispose() {
     _searchController.dispose();
+    _scrollController.dispose();
     super.dispose();
+  }
+
+  /// Rebuilds after a new search or sort, whose best matches come first.
+  void _showFromTop() {
+    if (_scrollController.hasClients) _scrollController.jumpTo(0);
+    setState(() {});
   }
 
   Future<void> _load() async {
@@ -170,6 +179,9 @@ class _MgaUtangPageState extends State<MgaUtangPage> {
         ),
       ),
       body: _buildBody(l10n),
+      // Centered, so it never covers a row's amount or button.
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+      floatingActionButton: BackToTopButton(controller: _scrollController),
     );
   }
 
@@ -209,6 +221,7 @@ class _MgaUtangPageState extends State<MgaUtangPage> {
 
     final searching = _searchController.text.trim().isNotEmpty;
     return CustomScrollView(
+      controller: _scrollController,
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       slivers: [
         const SliverPadding(padding: EdgeInsets.only(top: 16)),
@@ -257,7 +270,10 @@ class _MgaUtangPageState extends State<MgaUtangPage> {
                     _CustomerSort.oldest: l10n.sortOldest,
                     _CustomerSort.name: l10n.sortByName,
                   },
-                  onChanged: (sort) => setState(() => _sort = sort),
+                  onChanged: (sort) {
+                    _sort = sort;
+                    _showFromTop();
+                  },
                 ),
               ),
             ],

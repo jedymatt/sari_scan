@@ -449,6 +449,12 @@ abstract class AppLocalizations {
   /// **'Enter a price above zero'**
   String get priceAboveZero;
 
+  /// No description provided for @backToTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to top'**
+  String get backToTop;
+
   /// Error when a price, debt or payment is too large
   ///
   /// In en, this message translates to:
