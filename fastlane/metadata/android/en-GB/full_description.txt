@@ -1,0 +1,34 @@
+Sari Scan helps you run your sari-sari store from your phone. Scan a barcode to see the price, add up what a customer is buying, and keep your utang notebook in one place.
+
+PRICES
+✓ Point your camera at a barcode and see the price
+✓ Add up items as you scan
+✓ Add a product with its name, price and barcode
+✓ Save products without a barcode, such as eggs, onions and garlic, and find them by name
+✓ Search and sort your price list
+
+DEBTS (MGA UTANG)
+✓ Record what each customer owes and what they have paid
+✓ See each customer's balance, and the total for the whole store
+✓ Save a scanned total as a debt
+✓ Payments start at the full balance, and you can change it if they pay only part
+✓ Tap an entry to correct or delete it, with Undo
+✓ See who has the biggest or oldest debt
+
+MADE FOR SMALL STORES
+✓ Works without internet
+✓ English and Cebuano
+✓ Light and dark mode
+✓ Customers moved to Trash can be restored for 30 days
+
+HOW IT WORKS
+1. Open the app and tap Scan
+2. Point your camera at a barcode to see the price
+3. Not in your list yet? Add it with its price
+4. Tap "Add to total" to add up more than one item
+5. If the customer will pay later, list the total as a debt
+
+YOUR DATA
+Your products and debts are saved on your phone. There is no account to create.
+
+Free to use, with no monthly fees.

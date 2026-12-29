@@ -1,0 +1,1 @@
+Scan prices and keep track of customer debts in your sari-sari store.
