@@ -18,6 +18,8 @@ And the utang notebook? That's in here too. Track who owes what, record every ba
 - 🇵🇭 **Bisaya? English? Both!** - Supports English and Cebuano (Bisaya) languages
 - 💰 **Pesos Perfect** - Automatically formats prices in Philippine Peso (₱) - no more decimal confusion!
 - 📒 **Mga Utang** - The listahan, digitized! Track each suki's utang and bayad, see their balance, and check the total utang of the whole store at a glance
+- ✏️ **Fix Mistakes Fast** - Typed the wrong amount? Tap the entry to correct or delete it, with Undo
+- 🧮 **Running Total** - Add up items as you scan, then save the total as an utang if they're not paying yet
 - 🗑️ **Trash, Not Gone** - Deleted a suki by accident? Bring them back. Trash cleans itself out after 30 days
 
 ## 🚀 Coming Soon (We Promise!)
@@ -25,7 +27,6 @@ And the utang notebook? That's in here too. Track who owes what, record every ba
 - 💾 **Backup & Restore** - Export and import your data so you'll never lose your precious inventory (even if your phone takes a tumble!)
 - 🌐 **Desktop Companion Website** - Manage your products on a big screen! Edit on your computer, import to your phone. No server needed, just pure offline awesomeness!
 - 🇵🇭 **Tagalog Too!** - Bisaya and English are in. Tagalog is next ([#14](https://github.com/jedymatt/sari_scan/issues/14))
-- ✏️ **Fix an Utang Entry** - Typed the wrong amount? Amending entries is on the list ([#16](https://github.com/jedymatt/sari_scan/issues/16))
 
 ## 🏗️ How It's Built (For the Curious Devs)
 
