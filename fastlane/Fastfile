@@ -1,0 +1,65 @@
+default_platform(:android)
+skip_docs
+
+BUNDLE = "build/app/outputs/bundle/release/app-release.aab"
+MAX_RELEASE_NOTE_LENGTH = 500
+
+platform :android do
+  before_all do
+    key = CredentialsManager::AppfileConfig.try_fetch_value(:json_key_file)
+    UI.user_error!("No Play Store key at #{key}. See Google Play Uploads in CLAUDE.md.") unless File.exist?(key)
+  end
+
+  desc "Build the bundle and validate it with Google Play, changing nothing"
+  lane :check do
+    upload_draft_release(validate_only: true)
+  end
+
+  desc "Build and upload the bundle and release notes as a draft production release"
+  lane :draft do
+    upload_draft_release(validate_only: false)
+  end
+
+  desc "Upload the store images and send them for review at once; pass validate_only:true to only check them"
+  lane :listing do |options|
+    upload_to_play_store(
+      # Tells fastlane which release to look up once there is a draft beside
+      # the live one. An image upload does not change the release.
+      version_code: read_build_number,
+      skip_upload_aab: true,
+      skip_upload_apk: true,
+      skip_upload_metadata: true,
+      skip_upload_changelogs: true,
+      sync_image_upload: true,
+      validate_only: options[:validate_only] || false
+    )
+  end
+
+  private_lane :upload_draft_release do |options|
+    ensure_release_notes
+    Dir.chdir("..") { sh("flutter", "build", "appbundle", "--release") }
+    upload_to_play_store(
+      track: "production",
+      release_status: "draft",
+      aab: BUNDLE,
+      skip_upload_apk: true,
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+      validate_only: options[:validate_only]
+    )
+  end
+
+  def read_build_number
+    File.read("../pubspec.yaml")[/^version: .*\+(\d+)$/, 1].to_i
+  end
+
+  def ensure_release_notes
+    path = "metadata/android/en-GB/changelogs/#{read_build_number}.txt"
+    UI.user_error!("Write the release notes in fastlane/#{path} first.") unless File.exist?(path)
+
+    length = File.read(path).strip.length
+    return if length <= MAX_RELEASE_NOTE_LENGTH
+    UI.user_error!("Release notes are #{length} characters; Google Play allows #{MAX_RELEASE_NOTE_LENGTH}.")
+  end
+end

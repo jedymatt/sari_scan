@@ -54,6 +54,19 @@ Both `key.properties` and the keystore it names are gitignored, so **a fresh clo
 
 `storeFile` is a path relative to the `:app` module directory (`android/app/`), so the keystore at `android/upload-keystore.jks` is referenced as `../upload-keystore.jks`. Prefer a relative path — an absolute one goes stale if the project directory moves.
 
+## Google Play Uploads
+
+`fastlane` (`brew install fastlane`) uploads to the Play Console. Run it from the repo root:
+
+- `fastlane check` — build the bundle and validate it with Google Play, changing nothing
+- `fastlane draft` — build and upload the bundle and release notes as a draft production release
+- `fastlane listing validate_only:true` — validate the icon, feature graphic and screenshots, changing nothing
+- `fastlane listing` — upload them and **send them for review at once**. Google rejects holding them back, so they go live once approved unless Managed publishing is on in the Play Console
+
+A draft reaches nobody until it is released in the Play Console. Release notes are in `fastlane/metadata/android/en-GB/changelogs/<build number>.txt`, 500 characters at most; add one for every build number.
+
+The service account key is read from `~/.config/sari_scan/play-store-key.json`, or from the path in `SUPPLY_JSON_KEY`. It can publish to the store, so keep it out of this public repo.
+
 ## Architecture
 
 **No state management library** — uses StatefulWidget with setState directly. No dependency injection or repository pattern.
