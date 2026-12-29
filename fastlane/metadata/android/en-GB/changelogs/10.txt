@@ -1,0 +1,7 @@
+Quicker and clearer at the counter.
+
+- Fixed: tapping "Add to total" twice quickly now adds two items
+- The running total is now at the top of the Scan screen
+- What you just added or changed is highlighted, and a check mark shows when a debt is settled
+- Pages open faster, and a customer's page grows out of their row
+- Products keeps its sort button in view, and long lists have a button back to the top
