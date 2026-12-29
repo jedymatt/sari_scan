@@ -106,6 +106,8 @@ abstract final class BrandTheme {
     inversePrimary: Color(0xFF075D5A),
   );
 
+  static const _pressedOpacity = 0.12;
+
   static ThemeData _build(ColorScheme scheme, {required Color header}) {
     const onHeader = Colors.white;
     const controlShape = RoundedRectangleBorder(borderRadius: controlRadius);
@@ -117,6 +119,8 @@ abstract final class BrandTheme {
 
     return base.copyWith(
       scaffoldBackgroundColor: scheme.surface,
+      highlightColor: scheme.primary.withValues(alpha: _pressedOpacity),
+      splashColor: scheme.primary.withValues(alpha: _pressedOpacity),
       textTheme: text.copyWith(
         displaySmall: text.displaySmall?.copyWith(fontWeight: FontWeight.w800),
         headlineMedium:
