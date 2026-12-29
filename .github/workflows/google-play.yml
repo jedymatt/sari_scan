@@ -1,6 +1,6 @@
 name: Google Play
 
-# Never releases anything: a draft reaches nobody until it is released in the
+# Never releases to users: a draft reaches nobody until it is released in the
 # Play Console.
 on:
   push:
@@ -74,3 +74,23 @@ jobs:
         env:
           LANE: ${{ inputs.lane || 'draft' }}
         run: bundle exec fastlane "$LANE"
+
+  github-release:
+    needs: upload
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Can write to the repo, so it is kept apart from the job with the keys.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Publish the release with the Google Play notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          build_number="${GITHUB_REF_NAME##*+}"
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --generate-notes \
+            --notes-file "fastlane/metadata/android/en-GB/changelogs/$build_number.txt"
