@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,7 +8,7 @@ import 'package:sari_scan/components/brand/empty_state.dart';
 import 'package:sari_scan/components/brand/scan_brackets.dart';
 import 'package:sari_scan/components/brand/snap_on_found.dart';
 import 'package:sari_scan/components/product_detail_overlay_content.dart';
-import 'package:sari_scan/components/running_total_button.dart';
+import 'package:sari_scan/components/running_total_bar.dart';
 import 'package:sari_scan/components/scan_result_card.dart';
 import 'package:sari_scan/core/currency.dart';
 import 'package:sari_scan/core/feedback.dart';
@@ -20,10 +21,18 @@ import 'package:sari_scan/l10n/app_localizations.dart';
 import 'package:sari_scan/models.dart';
 import 'package:sari_scan/pages/mga_utang/pick_customer_sheet.dart';
 import 'package:sari_scan/pages/product_management/product_sheet.dart';
+import 'package:sari_scan/pages/quantity_sheet.dart';
 import 'package:sari_scan/pages/running_total_sheet.dart';
 
 /// How long a dismissed barcode must be out of view before it can show again.
 const _dismissedCooldown = Duration(seconds: 1);
+
+/// A product card with a one-line name at the normal text size.
+const _usualCardHeight = 234.0;
+const _minScanWindowHeight = 160.0;
+
+/// From the brackets to the title bar, the card and the sides of the screen.
+const _bracketInset = 24.0;
 
 class CameraPage extends StatefulWidget {
   const CameraPage({super.key});
@@ -159,6 +168,12 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
     showProductChange(context, change, onUndone: _loadProducts);
   }
 
+  Future<void> _typeCount(Product product) async {
+    final line = (product: product, count: _total.countOf(product));
+    final count = await _whileCameraOff(() => showQuantitySheet(context, line));
+    if (count != null && mounted) _total.setCount(product, count);
+  }
+
   Future<void> _openTotal() async {
     final customer = await _whileCameraOff(() async {
       final wantsToList = await showRunningTotalSheet(context, _total);
@@ -222,14 +237,6 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.sizeOf(context);
-    final scanWindow = Rect.fromCenter(
-      center: size.center(Offset(0, -size.height * 0.12)),
-      width: size.width,
-      height: size.height * 0.45,
-    );
-    final colorScheme = Theme.of(context).colorScheme;
-
     return ListenableBuilder(
       listenable: _total,
       builder: (context, page) => PopScope(
@@ -246,79 +253,94 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
       ),
       child: Scaffold(
         backgroundColor: Colors.black,
-        body: Stack(
-          fit: StackFit.expand,
-          children: [
-            MobileScanner(
-              controller: _camera,
-              fit: BoxFit.cover,
-              scanWindow: scanWindow,
-              errorBuilder: (context, error) => _CameraError(
-                error: error,
-                onRetry: _startCamera,
-              ),
+        // Sheets move clear of the keyboard themselves.
+        resizeToAvoidBottomInset: false,
+        bottomNavigationBar: RunningTotalBar(total: _total, onTap: _openTotal),
+        body: LayoutBuilder(
+          builder: (context, constraints) => _buildScanner(
+            _scanWindowIn(
+              constraints.biggest,
+              topInset: MediaQuery.paddingOf(context).top,
             ),
-            ValueListenableBuilder(
-              valueListenable: _camera,
-              builder: (context, state, child) =>
-                  state.error == null ? child! : const SizedBox.shrink(),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  ScanWindowOverlay(
-                    controller: _camera,
-                    scanWindow: scanWindow,
-                    borderColor: Colors.transparent,
-                  ),
-                  Positioned.fromRect(
-                    rect: scanWindow.deflate(24),
-                    // The dark edge keeps gold visible on white packaging.
-                    child: IgnorePointer(
-                      child: SnapOnFound(
-                        foundCode: _productsByBarcode?[_scannedCode]?.barcode,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Fills the space between the title bar and a usual product card.
+  Rect _scanWindowIn(Size size, {required double topInset}) {
+    final top = topInset + _TopBar.height;
+    final bottom = size.height - _usualCardHeight - ScanResultCard.bottomMargin;
+    return Rect.fromLTWH(
+        0, top, size.width, max(bottom - top, _minScanWindowHeight));
+  }
+
+  Widget _buildScanner(Rect scanWindow) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        MobileScanner(
+          controller: _camera,
+          fit: BoxFit.cover,
+          scanWindow: scanWindow,
+          errorBuilder: (context, error) => _CameraError(
+            error: error,
+            onRetry: _startCamera,
+          ),
+        ),
+        ValueListenableBuilder(
+          valueListenable: _camera,
+          builder: (context, state, child) =>
+              state.error == null ? child! : const SizedBox.shrink(),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Positioned.fromRect(
+                rect: scanWindow.deflate(_bracketInset),
+                // The dark edge keeps gold visible on white packaging.
+                child: IgnorePointer(
+                  child: SnapOnFound(
+                    foundCode: _productsByBarcode?[_scannedCode]?.barcode,
+                    child: ScanBrackets(
+                      color: Colors.black54,
+                      strokeWidth: 10,
+                      armLength: 40,
+                      child: Padding(
+                        // Centers the thinner stroke on the wider one.
+                        padding: const EdgeInsets.all(2.5),
                         child: ScanBrackets(
-                          color: Colors.black54,
-                          strokeWidth: 10,
+                          color: colorScheme.tertiaryContainer,
+                          strokeWidth: 5,
                           armLength: 40,
-                          child: Padding(
-                            // Centers the thinner stroke on the wider one.
-                            padding: const EdgeInsets.all(2.5),
-                            child: ScanBrackets(
-                              color: colorScheme.tertiaryContainer,
-                              strokeWidth: 5,
-                              armLength: 40,
-                              child: const SizedBox.expand(),
-                            ),
-                          ),
+                          child: const SizedBox.expand(),
                         ),
                       ),
                     ),
                   ),
-                  Align(
-                    alignment: Alignment.bottomCenter,
-                    child: SafeArea(
-                      top: false,
-                      child: _AnimatedResult(
-                        code: _scannedCode,
-                        isFound: _isFound,
-                        child: _buildResult(),
-                      ),
-                    ),
+                ),
+              ),
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: SafeArea(
+                  top: false,
+                  child: _AnimatedResult(
+                    code: _scannedCode,
+                    isFound: _isFound,
+                    child: _buildResult(),
                   ),
-                ],
+                ),
               ),
-            ),
-            Align(
-              alignment: Alignment.topCenter,
-              child: _TopBar(
-                camera: _camera,
-                total: _total,
-                onOpenTotal: _openTotal,
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
+        Align(
+          alignment: Alignment.topCenter,
+          child: _TopBar(camera: _camera),
+        ),
+      ],
     );
   }
 
@@ -350,16 +372,22 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
         onClose: _closeResult,
       );
     }
-    return ProductDetailOverlayContent(
-      productName: product.name,
-      price: product.price,
-      onAdd: () {
-        HapticFeedback.lightImpact();
-        _total.addOne(product);
-      },
-      onEdit: () => _openProductSheet(
-          () => showEditProductSheet(context, product: product)),
-      onClose: _closeResult,
+    return ListenableBuilder(
+      listenable: _total,
+      builder: (context, _) => ProductDetailOverlayContent(
+        productName: product.name,
+        price: product.price,
+        count: _total.countOf(product),
+        onAdd: () {
+          HapticFeedback.lightImpact();
+          _total.addOne(product);
+        },
+        onRemove: () => _total.removeOne(product),
+        onTypeCount: () => _typeCount(product),
+        onEdit: () => _openProductSheet(
+            () => showEditProductSheet(context, product: product)),
+        onClose: _closeResult,
+      ),
     );
   }
 }
@@ -395,18 +423,14 @@ class _AnimatedResult extends StatelessWidget {
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({
-    required this.camera,
-    required this.total,
-    required this.onOpenTotal,
-  });
+  const _TopBar({required this.camera});
 
-  static const _titleShare = 1;
-  static const _totalShare = 3;
+  static const _verticalPadding = 6.0;
+
+  /// Without the status bar.
+  static const height = kMinInteractiveDimension + 2 * _verticalPadding;
 
   final MobileScannerController camera;
-  final RunningTotal total;
-  final VoidCallback onOpenTotal;
 
   @override
   Widget build(BuildContext context) {
@@ -417,31 +441,19 @@ class _TopBar extends StatelessWidget {
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
+          padding: const EdgeInsets.symmetric(vertical: _verticalPadding),
           child: IconTheme.merge(
             data: const IconThemeData(color: Colors.white),
             child: Row(
               children: [
                 const BackButton(color: Colors.white),
                 Expanded(
-                  flex: _titleShare,
                   child: Text(
                     l10n.scan,
-                    maxLines: 1,
-                    softWrap: false,
-                    overflow: TextOverflow.visible,
                     style: Theme.of(context)
                         .textTheme
                         .titleLarge
                         ?.copyWith(color: Colors.white),
-                  ),
-                ),
-                Expanded(
-                  flex: _totalShare,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerRight,
-                    child: RunningTotalButton(total: total, onTap: onOpenTotal),
                   ),
                 ),
                 ValueListenableBuilder(

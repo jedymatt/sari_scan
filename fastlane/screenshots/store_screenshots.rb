@@ -140,15 +140,15 @@ class StoreScreenshots
     emulator.wait_for("Banana Chips 100g")
     sleep CAMERA_BADGE_SECONDS
     emulator.capture(raw(device, "1-scan"))
-    emulator.tap("Add to total")
+    emulator.tap("Add one Banana Chips 100g")
 
     emulator.show_to_camera(pack("instant-coffee"))
     emulator.wait_for("Instant Coffee 3-in-1")
-    2.times { emulator.tap("Add to total") }
+    2.times { emulator.tap("Add one Instant Coffee 3-in-1") }
 
     emulator.show_to_camera(pack("instant-noodles"))
     emulator.wait_for("Instant Noodles, Chicken")
-    emulator.tap("Add to total")
+    emulator.tap("Add one Instant Noodles, Chicken")
     emulator.wait_for("4 items")
     emulator.capture(raw(device, "2-running-total"))
   end

@@ -131,11 +131,16 @@ void main() {
         body: ProductDetailOverlayContent(
           productName: 'Lucky Me Pancit Canton',
           price: 18,
+          count: 0,
+          onAdd: () {},
+          onRemove: () {},
+          onTypeCount: () {},
           onEdit: () {},
+          onClose: () {},
         ),
       ),
     );
     expect(find.text('₱18.00'), findsOneWidget);
-    expect(find.text('Edit product'), findsOneWidget);
+    expect(find.byTooltip('Edit product'), findsOneWidget);
   });
 }

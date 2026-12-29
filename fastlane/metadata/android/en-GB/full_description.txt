@@ -25,7 +25,7 @@ HOW IT WORKS
 1. Open the app and tap Scan
 2. Point your camera at a barcode to see the price
 3. Not in your list yet? Add it with its price
-4. Tap "Add to total" to add up more than one item
+4. Tap + to add it to the total, or type how many
 5. If the customer will pay later, list the total as a debt
 
 YOUR DATA

@@ -115,6 +115,7 @@ The database runs in a background isolate so that large queries do not freeze th
 - `lib/core/scan_picker.dart` — `pickBarcode()`, which barcode in view the user means
 - `lib/core/running_total.dart` — `RunningTotal`, items added up while scanning; in memory only
 - `lib/core/phone_settings.dart` — `openPhoneSettings()`, a method channel handled in `MainActivity.kt`
+- `lib/pages/quantity_sheet.dart` — Asks how many of a product, for a typed count
 - `lib/pages/running_total_sheet.dart` — The running total, which can be saved as an utang
 - `lib/pages/home_page.dart` — Tab shell: Products, Scan, Mga Utang. Opens on Products so debts are not on show at the counter
 - `lib/pages/camera_page.dart` — Barcode scanning via `mobile_scanner`
@@ -131,7 +132,8 @@ The database runs in a background isolate so that large queries do not freeze th
   - `trash_page.dart` — Trashed customers
 - `lib/components/` — Reusable UI components
   - `change_highlight.dart`, `changing_figure.dart`, `reveal.dart`, `delayed_spinner.dart` — Shared motion
-  - `running_total_button.dart` — The total shown while scanning
+  - `running_total_bar.dart` — The total along the bottom of the scan page
+  - `quantity_stepper.dart` — Minus, count and plus on the scan result card; tap the count to type it
   - `back_to_top_button.dart` — Shown on Products and Mga Utang once more than a screen has been scrolled past
   - `brand/` — `RecordRow` (every list row), `ThumbBar`, `PriceTag`, `ScanBrackets`, `EmptyState`
 
@@ -178,7 +180,7 @@ Motion shows what changed and never delays a tap. Take durations and the curve f
 
 - Amounts never count up or cross-fade, because a half-way figure looks like a real one. `ChangingFigure` shows the new amount in full from the first frame.
 - `ChangeHighlight` tints the one row that a reload added or changed, on Products, Mga Utang and the ledger.
-- Nothing may move under a finger. `RunningTotalButton` sits in the scan page's title bar, away from the result card, and the customer picker fills its sheet, so that a quick second tap cannot hit something else.
+- Nothing may move under a finger. `RunningTotalBar` is on the scan page even while empty, so the first item does not push the result card up, and the customer picker fills its sheet, so that a quick second tap cannot hit something else.
 - A customer row grows into its ledger with `OpenContainer` from the `animations` package. It has no back gesture preview, always fills the screen, and leaves a blank row if it closes without animating, so use it only from a list row to a full page, and never with animations off. Look up current data in `closedBuilder`, which is kept from when the page opened.
 - `animations` stays on 2.x while the app imports `flutter/material.dart`; 3.0.0 needs `material_ui`.
 - No looping animations: they repaint constantly and hang `pumpAndSettle` in tests.

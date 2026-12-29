@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:sari_scan/components/brand/price_tag.dart';
+import 'package:sari_scan/components/quantity_stepper.dart';
 import 'package:sari_scan/components/scan_result_card.dart';
 import 'package:sari_scan/l10n/app_localizations.dart';
 
@@ -8,18 +9,27 @@ class ProductDetailOverlayContent extends StatelessWidget {
     super.key,
     required this.productName,
     required this.price,
-    this.onAdd,
-    this.onEdit,
-    this.onClose,
+    required this.count,
+    required this.onAdd,
+    required this.onRemove,
+    required this.onTypeCount,
+    required this.onEdit,
+    required this.onClose,
   });
+
+  /// Keeps the card on a small screen when the text is large.
+  static const _maxNameLines = 3;
 
   final String productName;
   final num price;
 
-  /// Adds one to the running total.
-  final VoidCallback? onAdd;
-  final VoidCallback? onEdit;
-  final VoidCallback? onClose;
+  /// How many are in the running total.
+  final int count;
+  final VoidCallback onAdd;
+  final VoidCallback onRemove;
+  final VoidCallback onTypeCount;
+  final VoidCallback onEdit;
+  final VoidCallback onClose;
 
   @override
   Widget build(BuildContext context) {
@@ -29,35 +39,45 @@ class ProductDetailOverlayContent extends StatelessWidget {
       onClose: onClose,
       children: [
         Padding(
-          // Keeps a long name clear of the close button.
+          // Keeps the edit button clear of the close button.
           padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Text(
-            productName,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleLarge,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  productName,
+                  maxLines: _maxNameLines,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+              IconButton(
+                tooltip: l10n.editProduct,
+                onPressed: onEdit,
+                icon: const Icon(Icons.edit_outlined),
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 12),
+        // The edit button's tap area adds the rest of the gap.
+        const SizedBox(height: 6),
         FittedBox(
           fit: BoxFit.scaleDown,
           child: PriceTag(price, large: true),
         ),
-        if (onAdd != null) ...[
-          const SizedBox(height: 16),
-          OutlinedButton.icon(
-            onPressed: onAdd,
-            icon: const Icon(Icons.add),
-            label: Text(l10n.addToTotal),
+        const SizedBox(height: 16),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: QuantityStepper(
+            productName: productName,
+            count: count,
+            onAdd: onAdd,
+            onRemove: onRemove,
+            onTypeCount: onTypeCount,
           ),
-        ],
-        if (onEdit != null) ...[
-          const SizedBox(height: 8),
-          TextButton.icon(
-            onPressed: onEdit,
-            icon: const Icon(Icons.edit_outlined),
-            label: Text(l10n.editProduct),
-          ),
-        ],
+        ),
       ],
     );
   }

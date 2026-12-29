@@ -7,6 +7,11 @@ import 'package:sari_scan/l10n/app_localizations.dart';
 class ScanResultCard extends StatelessWidget {
   const ScanResultCard({super.key, required this.children, this.onClose});
 
+  static const _margin = 16.0;
+
+  /// Includes room for the teeth of the bar below.
+  static const bottomMargin = _margin + CrimpedBorder.depth;
+
   final List<Widget> children;
   final VoidCallback? onClose;
 
@@ -15,7 +20,8 @@ class ScanResultCard extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Padding(
-      padding: const EdgeInsets.all(16),
+      padding:
+          const EdgeInsets.fromLTRB(_margin, _margin, _margin, bottomMargin),
       child: Material(
         color: colorScheme.surfaceContainerLow,
         elevation: 8,
@@ -25,7 +31,7 @@ class ScanResultCard extends StatelessWidget {
           children: [
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
+              padding: const EdgeInsets.all(24),
               child: Semantics(
                 liveRegion: true,
                 child: Column(
