@@ -1,12 +1,26 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:sari_scan/l10n/app_localizations.dart';
+import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:sari_scan/components/brand/empty_state.dart';
+import 'package:sari_scan/components/brand/scan_brackets.dart';
 import 'package:sari_scan/components/product_detail_overlay_content.dart';
+import 'package:sari_scan/components/scan_result_card.dart';
+import 'package:sari_scan/core/currency.dart';
+import 'package:sari_scan/core/feedback.dart';
+import 'package:sari_scan/core/phone_settings.dart';
+import 'package:sari_scan/core/running_total.dart';
+import 'package:sari_scan/core/scan_picker.dart';
 import 'package:sari_scan/db.dart';
-import 'package:sari_scan/pages/product_management/edit_product_page.dart';
-import 'package:sari_scan/pages/product_management/register_product_page.dart';
+import 'package:sari_scan/l10n/app_localizations.dart';
+import 'package:sari_scan/models.dart';
+import 'package:sari_scan/pages/mga_utang/pick_customer_sheet.dart';
+import 'package:sari_scan/pages/product_management/product_sheet.dart';
+import 'package:sari_scan/pages/running_total_sheet.dart';
+
+/// How long a dismissed barcode must be out of view before it can show again.
+const _dismissedCooldown = Duration(seconds: 1);
 
 class CameraPage extends StatefulWidget {
   const CameraPage({super.key});
@@ -15,267 +29,525 @@ class CameraPage extends StatefulWidget {
   State<CameraPage> createState() => _CameraPageState();
 }
 
-class _CameraPageState extends State<CameraPage> {
-  MobileScannerController cameraController = MobileScannerController(
+class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
+  final _camera = MobileScannerController(
     facing: CameraFacing.back,
     autoStart: false,
   );
-  Barcode? barcode;
-  StreamSubscription<Object?>? _subscription;
-  Timer? _clearTimer;
+  StreamSubscription<BarcodeCapture>? _subscription;
+
+  Map<String, Product>? _productsByBarcode;
+  bool _loadFailed = false;
+
+  /// The barcode whose result is on screen.
+  String? _scannedCode;
+  String? _dismissedCode;
+  Timer? _dismissedTimer;
+  final _total = RunningTotal();
+  bool _sheetOpen = false;
+  bool _wasHidden = false;
 
   @override
   void initState() {
-    _subscription = cameraController.barcodes.listen(_handleBarcodes);
     super.initState();
-    unawaited(cameraController.start());
+    WidgetsBinding.instance.addObserver(this);
+    _subscription = _camera.barcodes.listen(_onCapture, onError: (_) {});
+    _loadProducts();
+    _startCamera();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _dismissedTimer?.cancel();
     unawaited(_subscription?.cancel());
-    _subscription = null;
+    unawaited(_camera.dispose());
+    _total.dispose();
     super.dispose();
-    cameraController.dispose();
-    _clearTimer?.cancel();
   }
 
-  void _handleBarcodes(BarcodeCapture barcodeCapture) {
-    if (barcodeCapture.barcodes.isEmpty) {
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.hidden) {
+      _wasHidden = true;
+      unawaited(_camera.stop());
       return;
     }
-    barcode = barcodeCapture.barcodes.first;
+    // The permission prompt also pauses the app but never hides it. Starting
+    // again after it would ask a second time, so only react to a real return,
+    // such as from phone Settings.
+    if (state == AppLifecycleState.resumed && _wasHidden) {
+      _wasHidden = false;
+      if (!_sheetOpen) _startCamera();
+    }
+  }
 
-    _clearTimer?.cancel();
-    _clearTimer = Timer(const Duration(seconds: 1), () {
+  Future<void> _startCamera() async {
+    if (_camera.value.isStarting || _camera.value.isRunning) return;
+    try {
+      await _camera.start();
+    } on MobileScannerException {
+      // The scanner shows its own state through errorBuilder.
+    }
+  }
+
+  Future<void> _loadProducts() async {
+    try {
+      final products = await queryProducts();
+      if (!mounted) return;
       setState(() {
-        barcode = null;
+        _productsByBarcode = {
+          for (final product in products)
+            if (product.barcode.isNotEmpty) product.barcode: product,
+        };
+        _loadFailed = false;
       });
+      _total.updateProducts(products);
+    } catch (error, stack) {
+      FlutterError.reportError(
+          FlutterErrorDetails(exception: error, stack: stack));
+      if (mounted) setState(() => _loadFailed = true);
+    }
+  }
+
+  void _onCapture(BarcodeCapture capture) {
+    if (_sheetOpen) return;
+    final code = pickBarcode(capture, current: _scannedCode);
+    if (code == null || code == _scannedCode) return;
+    if (code == _dismissedCode) return _holdDismissal();
+
+    setState(() => _scannedCode = code);
+    final isUnknown = _productsByBarcode?.containsKey(code) == false;
+    isUnknown ? HapticFeedback.heavyImpact() : HapticFeedback.mediumImpact();
+  }
+
+  void _closeResult() {
+    setState(() {
+      _dismissedCode = _scannedCode;
+      _scannedCode = null;
     });
+    _holdDismissal();
+  }
+
+  void _holdDismissal() {
+    _dismissedTimer?.cancel();
+    _dismissedTimer = Timer(_dismissedCooldown, () => _dismissedCode = null);
+  }
+
+  /// Runs [open] with the camera off, then goes on scanning.
+  Future<T?> _whileCameraOff<T>(Future<T?> Function() open) async {
+    _sheetOpen = true;
+    await _camera.stop();
+    final result = await open();
+    _sheetOpen = false;
+    if (mounted) unawaited(_startCamera());
+    return result;
+  }
+
+  Future<void> _openProductSheet(Future<ProductChange?> Function() open) async {
+    final change = await _whileCameraOff(open);
+    if (change == null || !mounted) return;
+
+    await _loadProducts();
+    // A saved product needs no message: its card shows the new price, and a
+    // message would cover the card's button.
+    if (!mounted || change.after != null) return;
+    _closeResult();
+    showProductChange(context, change, onUndone: _loadProducts);
+  }
+
+  Future<void> _openTotal() async {
+    final customer = await _whileCameraOff(() async {
+      final wantsToList = await showRunningTotalSheet(context, _total);
+      if (wantsToList != true || !mounted) return null;
+      return showPickCustomerSheet(context);
+    });
+    if (customer != null && mounted) await _listAsUtang(customer);
+  }
+
+  Future<void> _listAsUtang(Customer customer) async {
+    final l10n = AppLocalizations.of(context)!;
+    final amount = _total.amount;
+    late int entryId;
+    final saved = await trySave(() async {
+      entryId = await insertEntry(
+        customerId: customer.id!,
+        type: UtangType.debt,
+        amount: amount,
+        note: _total.summary,
+      );
+    });
+    if (!mounted) return;
+    if (!saved) return showMessage(context, l10n.saveFailed);
+
+    _total.clear();
+    if (_scannedCode != null) _closeResult();
+    showMessage(
+      context,
+      '${customer.name}: ${l10n.utangAdded(phpFormat.format(amount))}',
+      onUndo: () =>
+          runUndo(context, () => deleteEntry(entryId), onUndone: () {}),
+    );
+  }
+
+  Future<void> _askToLeave() async {
+    final l10n = AppLocalizations.of(context)!;
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.leaveTotal),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.leave),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.stay),
+          ),
+        ],
+      ),
+    );
+    if (leave == true && mounted) Navigator.of(context).pop();
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final l10n = AppLocalizations.of(context)!;
-
-    late final scanWindow = Rect.fromCenter(
-      center: MediaQuery.sizeOf(context).center(const Offset(0, -100)),
-      width: MediaQuery.sizeOf(context).width,
-      height: 400,
+    final size = MediaQuery.sizeOf(context);
+    final scanWindow = Rect.fromCenter(
+      center: size.center(Offset(0, -size.height * 0.12)),
+      width: size.width,
+      height: size.height * 0.45,
     );
+    final colorScheme = Theme.of(context).colorScheme;
 
-    return Scaffold(
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          MobileScanner(
-            controller: cameraController,
-            fit: BoxFit.cover,
-            scanWindow: scanWindow,
-          ),
-          ScanWindowOverlay(
-            controller: cameraController,
-            scanWindow: scanWindow,
-          ),
-          BarcodeOverlay(
-            boxFit: BoxFit.cover,
-            controller: cameraController,
-          ),
-          // Top bar
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.black.withValues(alpha: 0.6),
-                    Colors.transparent,
-                  ],
-                ),
-              ),
-              child: SafeArea(
-                bottom: false,
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        icon: const Icon(Icons.arrow_back, color: Colors.white),
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        l10n.scanBarcode,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+    return ListenableBuilder(
+      listenable: _total,
+      builder: (context, page) => PopScope(
+        canPop: _total.isEmpty,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) {
+            _askToLeave();
+            return;
+          }
+          // An undo for this page would leave the list pages stale.
+          ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        },
+        child: page!,
+      ),
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            MobileScanner(
+              controller: _camera,
+              fit: BoxFit.cover,
+              scanWindow: scanWindow,
+              errorBuilder: (context, error) => _CameraError(
+                error: error,
+                onRetry: _startCamera,
               ),
             ),
+            ValueListenableBuilder(
+              valueListenable: _camera,
+              builder: (context, state, child) =>
+                  state.error == null ? child! : const SizedBox.shrink(),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ScanWindowOverlay(
+                    controller: _camera,
+                    scanWindow: scanWindow,
+                    borderColor: Colors.transparent,
+                  ),
+                  Positioned.fromRect(
+                    rect: scanWindow.deflate(24),
+                    // The dark edge keeps gold visible on white packaging.
+                    child: IgnorePointer(
+                      child: ScanBrackets(
+                        color: Colors.black54,
+                        strokeWidth: 10,
+                        armLength: 40,
+                        child: Padding(
+                          // Centers the thinner stroke on the wider one.
+                          padding: const EdgeInsets.all(2.5),
+                          child: ScanBrackets(
+                            color: colorScheme.tertiaryContainer,
+                            strokeWidth: 5,
+                            armLength: 40,
+                            child: const SizedBox.expand(),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Align(
+                    alignment: Alignment.bottomCenter,
+                    child: SafeArea(
+                      top: false,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _AnimatedResult(
+                            key: const ValueKey('result'),
+                            code: _scannedCode,
+                            child: _buildResult(),
+                          ),
+                          _TotalBar(total: _total, onTap: _openTotal),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Align(
+              alignment: Alignment.topCenter,
+              child: _TopBar(camera: _camera),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildResult() {
+    final l10n = AppLocalizations.of(context)!;
+    final products = _productsByBarcode;
+    if (_loadFailed) {
+      return ScanResultCard(
+        children: [
+          Text(l10n.loadFailed, textAlign: TextAlign.center),
+          const SizedBox(height: 16),
+          FilledButton(onPressed: _loadProducts, child: Text(l10n.tryAgain)),
+        ],
+      );
+    }
+
+    final code = _scannedCode;
+    if (code == null) return const _Hint();
+    if (products == null) {
+      return const ScanResultCard(children: [CircularProgressIndicator()]);
+    }
+
+    final product = products[code];
+    if (product == null) {
+      return _UnknownProductCard(
+        barcode: code,
+        onAdd: () => _openProductSheet(
+            () => showAddProductSheet(context, barcode: code)),
+        onClose: _closeResult,
+      );
+    }
+    return ProductDetailOverlayContent(
+      productName: product.name,
+      price: product.price,
+      onAdd: () => _total.addOne(product),
+      onEdit: () => _openProductSheet(
+          () => showEditProductSheet(context, product: product)),
+      onClose: _closeResult,
+    );
+  }
+}
+
+/// Slides each new result up from the bottom.
+class _AnimatedResult extends StatelessWidget {
+  const _AnimatedResult({super.key, required this.code, required this.child});
+
+  static const _duration = Duration(milliseconds: 220);
+
+  final String? code;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final start = Tween(begin: const Offset(0, 0.2), end: Offset.zero);
+    return AnimatedSwitcher(
+      duration:
+          MediaQuery.disableAnimationsOf(context) ? Duration.zero : _duration,
+      reverseDuration: Duration.zero,
+      switchInCurve: Curves.easeOutCubic,
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child:
+            SlideTransition(position: start.animate(animation), child: child),
+      ),
+      child: KeyedSubtree(key: ValueKey(code), child: child),
+    );
+  }
+}
+
+class _TotalBar extends StatelessWidget {
+  const _TotalBar({required this.total, required this.onTap});
+
+  final RunningTotal total;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
+    return ListenableBuilder(
+      listenable: total,
+      builder: (context, _) {
+        if (total.isEmpty) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: FilledButton(
+            onPressed: onTap,
+            style: FilledButton.styleFrom(minimumSize: const Size(64, 56)),
+            child: Row(
+              children: [
+                Expanded(child: Text(l10n.itemCount(total.itemCount))),
+                Text(
+                  phpFormat.format(total.amount),
+                  style: const TextStyle(
+                      fontSize: 22, fontWeight: FontWeight.w900),
+                ),
+                const Icon(Icons.chevron_right),
+              ],
+            ),
           ),
-          // Bottom panel
-          Column(
+        );
+      },
+    );
+  }
+}
+
+class _TopBar extends StatelessWidget {
+  const _TopBar({required this.camera});
+
+  final MobileScannerController camera;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
+    return ColoredBox(
+      color: Colors.black54,
+      child: SafeArea(
+        bottom: false,
+        child: IconTheme.merge(
+          data: const IconThemeData(color: Colors.white),
+          child: Row(
             children: [
-              const Spacer(),
-              FutureBuilder(
-                future: queryProducts(),
-                builder: (context, asyncSnapshot) {
-                  final data = asyncSnapshot.data ?? [];
-
-                  return StreamBuilder<BarcodeCapture>(
-                    stream: cameraController.barcodes,
-                    builder: (context, snapshot) {
-                      final code = barcode?.rawValue;
-                      if (code == null) {
-                        // Idle hint
-                        return Padding(
-                          padding: const EdgeInsets.fromLTRB(24, 0, 24, 48),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 20, vertical: 12),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.5),
-                              borderRadius: BorderRadius.circular(24),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Icon(Icons.qr_code_scanner,
-                                    color: Colors.white70, size: 20),
-                                const SizedBox(width: 8),
-                                Text(
-                                  l10n.pointCameraAtBarcode,
-                                  style: const TextStyle(
-                                    color: Colors.white70,
-                                    fontSize: 14,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      }
-
-                      final product =
-                          data.where((p) => p.barcode == code).firstOrNull;
-                      if (product == null) {
-                        // Product not found
-                        return _BottomCard(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                width: 48,
-                                height: 48,
-                                decoration: BoxDecoration(
-                                  color: colorScheme.errorContainer,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Icon(Icons.search_off,
-                                    color: colorScheme.onErrorContainer),
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                l10n.productNotFound,
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                l10n.barcodeWithValue(code),
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                              const SizedBox(height: 16),
-                              FilledButton.icon(
-                                onPressed: () {
-                                  cameraController.stop();
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) => RegisterProductPage(
-                                        barcode: code,
-                                        format: barcode!.format,
-                                      ),
-                                    ),
-                                  );
-                                  cameraController.start();
-                                },
-                                icon: const Icon(Icons.add),
-                                label: Text(l10n.registerProduct),
-                              ),
-                            ],
-                          ),
-                        );
-                      }
-
-                      return ProductDetailOverlayContent(
-                        productName: product.name,
-                        price: product.price,
-                        onEdit: () async {
-                          await cameraController.stop();
-                          if (context.mounted) {
-                            await Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) =>
-                                    EditProductPage(product: product),
-                              ),
-                            );
-                          }
-                          if (mounted) setState(() {});
-                          await cameraController.start();
-                        },
-                      );
-                    },
+              const BackButton(color: Colors.white),
+              Expanded(
+                child: Text(
+                  l10n.scan,
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleLarge
+                      ?.copyWith(color: Colors.white),
+                ),
+              ),
+              ValueListenableBuilder(
+                valueListenable: camera,
+                builder: (context, state, _) {
+                  if (!state.isRunning ||
+                      state.torchState == TorchState.unavailable) {
+                    return const SizedBox.square(dimension: 48);
+                  }
+                  final isOn = state.torchState == TorchState.on;
+                  return IconButton(
+                    tooltip: l10n.flashlight,
+                    isSelected: isOn,
+                    color: Colors.white,
+                    onPressed: camera.toggleTorch,
+                    icon: Icon(isOn ? Icons.flash_on : Icons.flash_off),
                   );
                 },
               ),
             ],
           ),
-        ],
+        ),
       ),
     );
   }
 }
 
-class _BottomCard extends StatelessWidget {
-  final Widget child;
-
-  const _BottomCard({required this.child});
+class _Hint extends StatelessWidget {
+  const _Hint();
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 32),
-      padding: const EdgeInsets.all(24),
+      margin: const EdgeInsets.all(24),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.2),
-            blurRadius: 16,
-            offset: const Offset(0, -4),
-          ),
-        ],
+        color: Colors.black.withValues(alpha: 0.8),
+        borderRadius: BorderRadius.circular(12),
       ),
-      child: child,
+      child: Text(
+        AppLocalizations.of(context)!.pointCameraAtBarcode,
+        textAlign: TextAlign.center,
+        style: const TextStyle(color: Colors.white, fontSize: 16),
+      ),
+    );
+  }
+}
+
+class _UnknownProductCard extends StatelessWidget {
+  const _UnknownProductCard({
+    required this.barcode,
+    required this.onAdd,
+    required this.onClose,
+  });
+
+  final String barcode;
+  final VoidCallback onAdd;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
+
+    return ScanResultCard(
+      onClose: onClose,
+      children: [
+        Text(
+          l10n.notInListYet,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.titleLarge,
+        ),
+        const SizedBox(height: 4),
+        Text(barcode, style: theme.textTheme.bodyLarge),
+        const SizedBox(height: 16),
+        FilledButton.icon(
+          onPressed: onAdd,
+          icon: const Icon(Icons.add),
+          label: Text(l10n.addProduct),
+        ),
+      ],
+    );
+  }
+}
+
+class _CameraError extends StatelessWidget {
+  const _CameraError({required this.error, required this.onRetry});
+
+  final MobileScannerException error;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final isBlocked =
+        error.errorCode == MobileScannerErrorCode.permissionDenied;
+
+    return ColoredBox(
+      color: Theme.of(context).colorScheme.surface,
+      child: EmptyState(
+        icon: Icons.no_photography_outlined,
+        title: isBlocked ? l10n.cameraBlocked : l10n.cameraFailed,
+        message: isBlocked ? l10n.cameraBlockedHelp : null,
+        actionLabel: isBlocked ? l10n.openPhoneSettings : l10n.tryAgain,
+        onAction: isBlocked ? openPhoneSettings : onRetry,
+        secondaryLabel: isBlocked ? l10n.tryAgain : null,
+        onSecondary: onRetry,
+      ),
     );
   }
 }

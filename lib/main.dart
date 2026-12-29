@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sari_scan/core/brand_theme.dart';
 import 'package:sari_scan/pages/home_page.dart';
 import 'package:sari_scan/l10n/app_localizations.dart';
 import 'package:sari_scan/db.dart';
@@ -133,21 +134,8 @@ class _MyAppState extends State<MyApp> {
           Locale('ceb'),
         ],
         locale: _locale,
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: const Color(0xFFFF8C42),
-            secondary: const Color(0xFFFFA726),
-            surface: const Color(0xFFFFFBF5),
-          ),
-          useMaterial3: true,
-        ),
-        darkTheme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: const Color(0xFFFF8C42),
-            brightness: Brightness.dark,
-          ),
-          useMaterial3: true,
-        ),
+        theme: BrandTheme.light,
+        darkTheme: BrandTheme.dark,
         themeMode: _themeMode,
         home: const HomePage(),
       ),

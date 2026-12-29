@@ -12,28 +12,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appTitle => 'Sari Scan';
 
   @override
-  String get greeting => 'Good day!';
-
-  @override
-  String get totalProducts => 'Total Products';
-
-  @override
-  String get scanBarcode => 'Scan Barcode';
-
-  @override
-  String get lookupProductPrices => 'Look up product prices';
-
-  @override
-  String get manageProducts => 'Manage Products';
-
-  @override
-  String get addEditRemoveProducts => 'Add, edit, or remove products';
-
-  @override
-  String get mgaUtang => 'Mga Utang';
-
-  @override
-  String get comingSoon => 'Coming Soon';
+  String get mgaUtang => 'Debts';
 
   @override
   String get settings => 'Settings';
@@ -42,7 +21,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appearance => 'Appearance';
 
   @override
-  String get systemDefault => 'System default';
+  String get systemDefault => 'Same as phone';
 
   @override
   String get light => 'Light';
@@ -54,27 +33,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pointCameraAtBarcode => 'Point camera at a barcode';
 
   @override
-  String get productNotFound => 'Product not found';
+  String get editProduct => 'Edit product';
 
   @override
-  String get barcode => 'Barcode';
-
-  @override
-  String barcodeWithValue(String value) {
-    return 'Barcode: $value';
-  }
-
-  @override
-  String get registerProduct => 'Register Product';
-
-  @override
-  String get edit => 'Edit';
-
-  @override
-  String get editProduct => 'Edit Product';
-
-  @override
-  String get productName => 'Product Name';
+  String get productName => 'Product name';
 
   @override
   String get price => 'Price';
@@ -86,21 +48,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pleaseEnterPrice => 'Please enter a price';
 
   @override
-  String get pleaseEnterValidNumber => 'Please enter a valid number';
+  String get saveChanges => 'Save changes';
 
   @override
-  String get saveProduct => 'Save Product';
-
-  @override
-  String get saveChanges => 'Save Changes';
-
-  @override
-  String get deleteProduct => 'Delete Product';
-
-  @override
-  String confirmDeleteProduct(String productName) {
-    return 'Are you sure you want to delete \"$productName\"?';
-  }
+  String get deleteProduct => 'Delete product';
 
   @override
   String get cancel => 'Cancel';
@@ -114,7 +65,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get searchByNameOrBarcode => 'Search by name or barcode';
+  String get searchByNameOrBarcode => 'Name or barcode';
 
   @override
   String get noProductsYet => 'No products yet';
@@ -135,9 +86,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get noMatchingProducts => 'No matching products';
-
-  @override
   String get language => 'Language';
 
   @override
@@ -147,34 +95,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cebuano => 'Cebuano';
 
   @override
-  String get mgaUtangSubtitle => 'Track customer debts';
-
-  @override
   String get noCustomersYet => 'No customers yet';
 
   @override
-  String get addFirstCustomer => 'Add a customer to start tracking utang';
+  String get addFirstCustomer => 'Add a customer to start tracking debts';
 
   @override
-  String get searchCustomers => 'Search customers';
+  String get searchCustomers => 'Search name or phone';
 
   @override
-  String get noMatchingCustomers => 'No matching customers';
-
-  @override
-  String get totalOutstanding => 'Total Outstanding';
-
-  @override
-  String get active => 'Active';
+  String get totalOutstanding => 'Total debt';
 
   @override
   String get trash => 'Trash';
 
   @override
-  String get addCustomer => 'Add Customer';
+  String get addCustomer => 'Add customer';
 
   @override
-  String get editCustomer => 'Edit Customer';
+  String get editCustomer => 'Edit customer';
 
   @override
   String get customerName => 'Name';
@@ -186,16 +125,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get phoneOptional => 'Phone (optional)';
 
   @override
-  String get saveCustomer => 'Save Customer';
-
-  @override
-  String get addUtang => 'Add Utang';
-
-  @override
-  String get addBayad => 'Add Bayad';
-
-  @override
-  String get balance => 'Balance';
+  String get saveCustomer => 'Save customer';
 
   @override
   String get settled => 'Settled';
@@ -213,19 +143,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noteOptional => 'Note (optional)';
 
   @override
-  String get save => 'Save';
-
-  @override
   String get moveToTrash => 'Move to Trash';
 
   @override
   String get restore => 'Restore';
 
   @override
-  String get deletePermanently => 'Delete Permanently';
-
-  @override
-  String get movedToTrash => 'Moved to trash';
+  String get deletePermanently => 'Delete permanently';
 
   @override
   String get undo => 'Undo';
@@ -250,7 +174,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String confirmDeleteCustomer(String name) {
-    return 'Delete $name and all their utang records?';
+    return 'Delete $name and all their records? This can\'t be undone.';
   }
 
   @override
@@ -264,10 +188,263 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get noEntriesYet => 'No utang or bayad yet';
+  String get noEntriesYet => 'No debts or payments yet';
 
   @override
   String duplicateNameHint(String name) {
-    return 'You already have a customer named \"$name\". Consider a different nickname, or add a clue to tell them apart (e.g. \"Kuya Jun\", \"Jun tindera\").';
+    return 'You already have a \"$name\". Add a nickname to tell them apart, like \"Jun Tricycle\".';
   }
+
+  @override
+  String get scan => 'Scan';
+
+  @override
+  String get products => 'Products';
+
+  @override
+  String get addProduct => 'Add product';
+
+  @override
+  String get saveAndScanNext => 'Save and scan next';
+
+  @override
+  String get notInListYet => 'Not in your list yet';
+
+  @override
+  String get priceAboveZero => 'Enter a price above zero';
+
+  @override
+  String get useNumbersOnly => 'Use numbers only, like 1000 or 12.50';
+
+  @override
+  String nameSaved(String name) {
+    return '$name saved';
+  }
+
+  @override
+  String get saveFailed => 'Not saved. Try again.';
+
+  @override
+  String get loadFailed => 'Could not load your list';
+
+  @override
+  String get tryAgain => 'Try again';
+
+  @override
+  String get cameraBlocked => 'The camera is blocked';
+
+  @override
+  String get cameraBlockedHelp => 'Allow the camera in phone Settings to scan';
+
+  @override
+  String get cameraFailed => 'The camera did not start';
+
+  @override
+  String get flashlight => 'Flashlight';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get clearSearch => 'Clear search';
+
+  @override
+  String get sort => 'Sort';
+
+  @override
+  String get sortByName => 'A-Z';
+
+  @override
+  String get sortNewest => 'Newest';
+
+  @override
+  String get sortBiggest => 'Biggest debt';
+
+  @override
+  String noMatchFor(String query) {
+    return 'No match for \"$query\"';
+  }
+
+  @override
+  String get scanInstead => 'Scan it instead';
+
+  @override
+  String get scanFirstProduct => 'Scan your first product';
+
+  @override
+  String addNamed(String name) {
+    return 'Add \"$name\"';
+  }
+
+  @override
+  String owingCount(int count) {
+    return '$count owing';
+  }
+
+  @override
+  String get owes => 'Owes';
+
+  @override
+  String get storeOwes => 'Store owes';
+
+  @override
+  String storeOwesAmount(String amount) {
+    return 'Store owes $amount';
+  }
+
+  @override
+  String get utang => 'Debt';
+
+  @override
+  String get bayad => 'Payment';
+
+  @override
+  String utangFor(String name) {
+    return 'Debt: $name';
+  }
+
+  @override
+  String bayadFrom(String name) {
+    return 'Payment: $name';
+  }
+
+  @override
+  String paidInFull(String amount) {
+    return 'Paid in full $amount';
+  }
+
+  @override
+  String balanceAfter(String balance) {
+    return 'Balance after: $balance';
+  }
+
+  @override
+  String entryBalance(String balance) {
+    return 'Balance $balance';
+  }
+
+  @override
+  String get saveUtang => 'Save debt';
+
+  @override
+  String get saveBayad => 'Save payment';
+
+  @override
+  String utangAdded(String amount) {
+    return 'Debt added: $amount';
+  }
+
+  @override
+  String bayadAdded(String amount) {
+    return 'Payment added: $amount';
+  }
+
+  @override
+  String get editEntry => 'Edit entry';
+
+  @override
+  String get entrySaved => 'Entry changed';
+
+  @override
+  String get entryDeleted => 'Entry deleted';
+
+  @override
+  String lastEntry(String date) {
+    return 'Last entry $date';
+  }
+
+  @override
+  String get today => 'Today';
+
+  @override
+  String customerMovedToTrash(String name, int days) {
+    return '$name moved to Trash. Deletes in $days days.';
+  }
+
+  @override
+  String get noBarcode => 'No barcode';
+
+  @override
+  String get saveProduct => 'Save product';
+
+  @override
+  String get discardChanges => 'Discard what you typed?';
+
+  @override
+  String get discard => 'Discard';
+
+  @override
+  String get keepEditing => 'Keep editing';
+
+  @override
+  String get openPhoneSettings => 'Open phone settings';
+
+  @override
+  String get sortOldest => 'Oldest debt';
+
+  @override
+  String owingSince(String date) {
+    return 'Since $date';
+  }
+
+  @override
+  String showOlderEntries(int count) {
+    return 'Show older entries ($count)';
+  }
+
+  @override
+  String openNamed(String name) {
+    return 'Open $name';
+  }
+
+  @override
+  String get total => 'Total';
+
+  @override
+  String get addToTotal => 'Add to total';
+
+  @override
+  String itemCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get listAsUtang => 'List as debt';
+
+  @override
+  String get clearTotal => 'Clear total';
+
+  @override
+  String get whoseUtang => 'Whose debt?';
+
+  @override
+  String addOne(String name) {
+    return 'Add one $name';
+  }
+
+  @override
+  String removeOne(String name) {
+    return 'Remove one $name';
+  }
+
+  @override
+  String get leaveTotal => 'Leave and clear the total?';
+
+  @override
+  String get leave => 'Leave';
+
+  @override
+  String get stay => 'Stay';
+
+  @override
+  String get yourData => 'Your data';
+
+  @override
+  String get savedOnPhone => 'Your products and debts are saved on this phone.';
 }

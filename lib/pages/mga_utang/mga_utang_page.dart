@@ -1,281 +1,298 @@
 import 'package:flutter/material.dart';
-import 'package:sari_scan/l10n/app_localizations.dart';
+import 'package:sari_scan/components/balance_text.dart';
+import 'package:sari_scan/components/brand/empty_state.dart';
+import 'package:sari_scan/components/brand/record_row.dart';
+import 'package:sari_scan/components/search_field.dart';
+import 'package:sari_scan/components/settings_button.dart';
+import 'package:sari_scan/components/sort_button.dart';
 import 'package:sari_scan/core/currency.dart';
+import 'package:sari_scan/core/date_format.dart';
+import 'package:sari_scan/core/feedback.dart';
+import 'package:sari_scan/core/search.dart';
 import 'package:sari_scan/core/trash.dart';
 import 'package:sari_scan/db.dart';
+import 'package:sari_scan/l10n/app_localizations.dart';
 import 'package:sari_scan/models.dart';
+import 'package:sari_scan/pages/mga_utang/add_entry_sheet.dart';
 import 'package:sari_scan/pages/mga_utang/customer_ledger_page.dart';
 import 'package:sari_scan/pages/mga_utang/edit_customer_page.dart';
+import 'package:sari_scan/pages/mga_utang/trash_page.dart';
+
+enum _CustomerSort { biggest, oldest, name }
 
 class MgaUtangPage extends StatefulWidget {
-  const MgaUtangPage({super.key});
+  const MgaUtangPage({super.key, this.refreshToken = 0});
+
+  /// Reloads the list when it changes.
+  final int refreshToken;
 
   @override
   State<MgaUtangPage> createState() => _MgaUtangPageState();
 }
 
 class _MgaUtangPageState extends State<MgaUtangPage> {
+  final _searchController = TextEditingController();
   List<CustomerWithBalance>? _customers;
   double _total = 0;
-  bool _showTrash = false;
-  String _searchQuery = '';
+  bool _loadFailed = false;
+  _CustomerSort _sort = _CustomerSort.biggest;
 
   @override
   void initState() {
     super.initState();
+    _searchController.addListener(() => setState(() {}));
     _load();
   }
 
+  @override
+  void didUpdateWidget(MgaUtangPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.refreshToken != widget.refreshToken) _load();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   Future<void> _load() async {
-    if (_showTrash) {
-      await purgeExpiredTrash();
+    try {
+      final customers = await queryCustomers();
+      final total = await totalOutstanding();
+      if (!mounted) return;
+      setState(() {
+        _customers = customers;
+        _total = total;
+        _loadFailed = false;
+      });
+    } catch (error, stack) {
+      FlutterError.reportError(
+          FlutterErrorDetails(exception: error, stack: stack));
+      if (mounted) setState(() => _loadFailed = true);
     }
-    final customers = await queryCustomers(trashed: _showTrash);
-    final total = await totalOutstanding();
-    if (!mounted) return;
-    setState(() {
-      _customers = customers;
-      _total = total;
-    });
   }
 
-  List<CustomerWithBalance> get _filtered {
-    if (_customers == null) return [];
-    if (_searchQuery.isEmpty) return _customers!;
-    final q = _searchQuery.toLowerCase();
-    return _customers!
-        .where((c) => c.customer.name.toLowerCase().contains(q))
-        .toList();
-  }
-
-  Future<void> _addCustomer() async {
-    final result = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (context) => const EditCustomerPage()),
+  List<CustomerWithBalance> _visible(List<CustomerWithBalance> customers) {
+    final sorted = switch (_sort) {
+      _CustomerSort.name => customers,
+      _CustomerSort.biggest => [...customers]
+        ..sort((a, b) => b.balance.compareTo(a.balance)),
+      _CustomerSort.oldest => [...customers]..sort(_compareOldestDebt),
+    };
+    return searchItems(
+      sorted,
+      _searchController.text,
+      textOf: (item) => '${item.customer.name} ${item.customer.phone ?? ''}',
     );
-    if (result == true) _load();
+  }
+
+  /// Longest-standing debt first, customers who owe nothing last.
+  static int _compareOldestDebt(CustomerWithBalance a, CustomerWithBalance b) {
+    final aSince = a.owingSince;
+    final bSince = b.owingSince;
+    if (aSince == null && bSince == null) return 0;
+    if (aSince == null) return 1;
+    if (bSince == null) return -1;
+    return aSince.compareTo(bSince);
+  }
+
+  /// Goes straight to the new customer's ledger, ready for their first utang.
+  Future<void> _addCustomer() async {
+    final id = await Navigator.of(context).push<int>(
+      MaterialPageRoute(
+        builder: (context) =>
+            EditCustomerPage(initialName: _searchController.text.trim()),
+      ),
+    );
+    if (id == null || !mounted) return;
+    _searchController.clear();
+    await _openLedger(id);
   }
 
   Future<void> _openLedger(int customerId) async {
-    // The ledger pops with the customer's id when it moved them to trash.
-    final trashedId = await Navigator.of(context).push<int>(
+    // The ledger pops with the customer when it moved them to trash.
+    final trashed = await Navigator.of(context).push<Customer>(
       MaterialPageRoute(
         builder: (context) => CustomerLedgerPage(customerId: customerId),
       ),
     );
+    if (!mounted) return;
     await _load();
-    if (trashedId != null && mounted) _showMovedToTrashSnackBar(trashedId);
+    if (trashed != null && mounted) _showMovedToTrash(trashed);
   }
 
-  void _showMovedToTrashSnackBar(int customerId) {
+  void _showMovedToTrash(Customer customer) {
     final l10n = AppLocalizations.of(context)!;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(l10n.movedToTrash),
-        behavior: SnackBarBehavior.floating,
-        action: SnackBarAction(
-          label: l10n.undo,
-          onPressed: () async {
-            await setCustomerTrashed(customerId, false);
-            _load();
-          },
-        ),
+    showMessage(
+      context,
+      l10n.customerMovedToTrash(customer.name, trashRetention.inDays),
+      onUndo: () => runUndo(
+        context,
+        () => setCustomerTrashed(customer.id!, false),
+        onUndone: _load,
       ),
+    );
+  }
+
+  Future<void> _openTrash() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (context) => const TrashPage()),
+    );
+    if (mounted) await _load();
+  }
+
+  void _addUtang(CustomerWithBalance item) {
+    recordEntry(
+      context,
+      customer: item.customer,
+      balance: item.balance,
+      type: UtangType.debt,
+      onChanged: _load,
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
     final l10n = AppLocalizations.of(context)!;
-    final filtered = _filtered;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.mgaUtang),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(112),
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: TextField(
-                  decoration: InputDecoration(
-                    hintText: l10n.searchCustomers,
-                    prefixIcon: const Icon(Icons.search),
-                    filled: true,
-                    fillColor: colorScheme.surfaceContainerHighest,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide.none,
-                    ),
-                  ),
-                  onChanged: (value) => setState(() => _searchQuery = value),
-                ),
+        actions: [
+          IconButton(
+            tooltip: l10n.trash,
+            onPressed: _openTrash,
+            icon: const Icon(Icons.delete_outline),
+          ),
+          const SettingsButton(),
+        ],
+        bottom: SearchField(
+          controller: _searchController,
+          hint: l10n.searchCustomers,
+        ),
+      ),
+      body: _buildBody(l10n),
+    );
+  }
+
+  Widget _buildBody(AppLocalizations l10n) {
+    final customers = _customers;
+    if (_loadFailed) {
+      return EmptyState(
+        icon: Icons.error_outline,
+        title: l10n.loadFailed,
+        actionLabel: l10n.tryAgain,
+        onAction: _load,
+      );
+    }
+    if (customers == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (customers.isEmpty) {
+      return EmptyState(
+        icon: Icons.people_outline,
+        title: l10n.noCustomersYet,
+        message: l10n.addFirstCustomer,
+        actionLabel: l10n.addCustomer,
+        onAction: _addCustomer,
+      );
+    }
+
+    final visible = _visible(customers);
+    if (visible.isEmpty) {
+      final query = _searchController.text.trim();
+      return EmptyState(
+        icon: Icons.search_off,
+        title: l10n.noMatchFor(query),
+        actionLabel: l10n.addNamed(query),
+        onAction: _addCustomer,
+      );
+    }
+
+    final searching = _searchController.text.trim().isNotEmpty;
+    return ListView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: const EdgeInsets.only(top: 16, bottom: 24),
+      children: [
+        if (!searching) _buildSummary(l10n, customers),
+        for (final item in visible) _buildRow(l10n, item),
+      ],
+    );
+  }
+
+  Widget _buildSummary(
+      AppLocalizations l10n, List<CustomerWithBalance> customers) {
+    final theme = Theme.of(context);
+    final owing = customers.where((item) => item.balance > 0).length;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l10n.totalOutstanding, style: theme.textTheme.bodyLarge),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              phpFormat.format(_total),
+              style: theme.textTheme.displaySmall?.copyWith(
+                color: _total > 0
+                    ? theme.colorScheme.error
+                    : theme.colorScheme.secondary,
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: SegmentedButton<bool>(
-                  segments: [
-                    ButtonSegment(value: false, label: Text(l10n.active)),
-                    ButtonSegment(value: true, label: Text(l10n.trash)),
-                  ],
-                  selected: {_showTrash},
-                  onSelectionChanged: (selection) {
-                    setState(() {
-                      _showTrash = selection.first;
-                      // Drop the other tab's list so stale rows never
-                      // render while the reload is in flight.
-                      _customers = null;
-                    });
-                    _load();
+            ),
+          ),
+          Row(
+            children: [
+              Expanded(child: Text(l10n.owingCount(owing))),
+              Flexible(
+                child: SortButton(
+                  value: _sort,
+                  labels: {
+                    _CustomerSort.biggest: l10n.sortBiggest,
+                    _CustomerSort.oldest: l10n.sortOldest,
+                    _CustomerSort.name: l10n.sortByName,
                   },
+                  onChanged: (sort) => setState(() => _sort = sort),
                 ),
               ),
             ],
           ),
-        ),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _addCustomer,
-        icon: const Icon(Icons.person_add),
-        label: Text(l10n.addCustomer),
-      ),
-      body: _customers == null
-          ? const Center(child: CircularProgressIndicator())
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Container(
-                  margin: const EdgeInsets.all(16),
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Column(
-                    children: [
-                      Text(l10n.totalOutstanding,
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: colorScheme.onPrimaryContainer,
-                          )),
-                      const SizedBox(height: 4),
-                      Text(
-                        phpFormat.format(_total),
-                        style: theme.textTheme.headlineMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: colorScheme.onPrimaryContainer,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: _customers!.isEmpty
-                      ? _EmptyState(trashed: _showTrash)
-                      : filtered.isEmpty
-                          ? Center(
-                              child: Text(l10n.noMatchingCustomers,
-                                  style: theme.textTheme.bodyMedium?.copyWith(
-                                    color: colorScheme.onSurfaceVariant,
-                                  )))
-                          : ListView.builder(
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 16),
-                              itemCount: filtered.length,
-                              itemBuilder: (context, index) {
-                                final item = filtered[index];
-                                final owing = item.balance > 0;
-                                final deletedAt = item.customer.deletedAt;
-                                return Card(
-                                  shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12)),
-                                  margin: const EdgeInsets.only(bottom: 8),
-                                  child: ListTile(
-                                    leading: CircleAvatar(
-                                      backgroundColor:
-                                          colorScheme.secondaryContainer,
-                                      child: Text(
-                                        item.customer.name.isNotEmpty
-                                            ? item.customer.name[0]
-                                                .toUpperCase()
-                                            : '?',
-                                      ),
-                                    ),
-                                    title: Text(item.customer.name),
-                                    subtitle: item.customer.phone != null
-                                        ? Text(item.customer.phone!)
-                                        : null,
-                                    trailing: deletedAt != null
-                                        ? Text(
-                                            l10n.deletesInDays(daysUntilPurge(
-                                              deletedAt,
-                                              DateTime.now(),
-                                            )),
-                                            style: theme.textTheme.bodySmall
-                                                ?.copyWith(
-                                              color:
-                                                  colorScheme.onSurfaceVariant,
-                                            ),
-                                          )
-                                        : Text(
-                                            owing
-                                                ? phpFormat.format(item.balance)
-                                                : l10n.settled,
-                                            style: TextStyle(
-                                              fontWeight: FontWeight.bold,
-                                              color: owing
-                                                  ? colorScheme.error
-                                                  : colorScheme
-                                                      .onSurfaceVariant,
-                                            ),
-                                          ),
-                                    onTap: () => _openLedger(item.customer.id!),
-                                  ),
-                                );
-                              },
-                            ),
-                ),
-              ],
-            ),
-    );
-  }
-}
-
-class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.trashed});
-
-  final bool trashed;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final l10n = AppLocalizations.of(context)!;
-
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(trashed ? Icons.delete_outline : Icons.people_outline,
-              size: 64, color: colorScheme.onSurfaceVariant),
-          const SizedBox(height: 16),
-          Text(
-            trashed ? l10n.noTrashedCustomers : l10n.noCustomersYet,
-            style: theme.textTheme.titleMedium?.copyWith(
-              color: colorScheme.onSurfaceVariant,
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: _addCustomer,
+              icon: const Icon(Icons.person_add_outlined),
+              label: Text(l10n.addCustomer),
             ),
           ),
-          if (!trashed) ...[
-            const SizedBox(height: 4),
-            Text(l10n.addFirstCustomer,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                )),
-          ],
+          const SizedBox(height: 8),
         ],
       ),
+    );
+  }
+
+  String? _describeActivity(AppLocalizations l10n, CustomerWithBalance item) {
+    final dates = entryDateFormat(Localizations.localeOf(context));
+    final CustomerWithBalance(:owingSince, :lastEntryAt) = item;
+    if (owingSince != null) return l10n.owingSince(dates.format(owingSince));
+    if (lastEntryAt != null) return l10n.lastEntry(dates.format(lastEntryAt));
+    return item.customer.phone;
+  }
+
+  Widget _buildRow(AppLocalizations l10n, CustomerWithBalance item) {
+    return RecordRow(
+      title: item.customer.name,
+      subtitle: _describeActivity(l10n, item),
+      amount: BalanceText(item.balance),
+      action: IconButton.filledTonal(
+        tooltip: l10n.utangFor(item.customer.name),
+        onPressed: () => _addUtang(item),
+        icon: const Icon(Icons.add),
+      ),
+      onTap: () => _openLedger(item.customer.id!),
     );
   }
 }

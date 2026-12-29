@@ -94,13 +94,13 @@ dart format lib/
 
 ## ⚠️ The Fine Print (But Honest!)
 
-This app is powered by barcodes, so it won't help with:
+Scanning needs a barcode, so these can't be scanned:
 - 🥚 Eggs (unless you sticker each one, which... please don't)
 - 🧅 Onions (they make you cry enough already)
 - 🧄 Garlic (keeps vampires away, keeps barcodes away too)
 - 🥬 Other fresh produce without packaging
 
-**TL;DR:** If it doesn't have a barcode, this app can't scan it. But hey, that's what chalkboards are for! 🤪
+**TL;DR:** No barcode? Tap **+** in Products to add it by name, then search for its price. The chalkboard can finally retire! 🤪
 
 ## 📸 See It In Action!
 

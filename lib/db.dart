@@ -23,7 +23,9 @@ void resetDatabaseForTesting() {
 
 Future<List<models.Product>> queryProducts() async {
   final db = _getDatabase();
-  final results = await db.select(db.products).get();
+  final results = await (db.select(db.products)
+        ..orderBy([(p) => OrderingTerm.asc(p.name.collate(Collate.noCase))]))
+      .get();
 
   return results
       .map((row) => models.Product(
@@ -35,14 +37,27 @@ Future<List<models.Product>> queryProducts() async {
       .toList();
 }
 
+/// Adds a product. Throws if its barcode is already taken; products without
+/// one have an empty barcode and never clash.
 Future<void> insertProduct(models.Product product) async {
   final db = _getDatabase();
 
-  await db.into(db.products).insert(ProductsCompanion.insert(
-        name: product.name,
-        price: product.price.toDouble(),
-        barcode: product.barcode,
-      ));
+  await db.transaction(() async {
+    if (product.barcode.isNotEmpty) {
+      final taken = await (db.select(db.products)
+            ..where((p) => p.barcode.equals(product.barcode))
+            ..limit(1))
+          .getSingleOrNull();
+      if (taken != null) {
+        throw StateError('Barcode ${product.barcode} is already saved');
+      }
+    }
+    await db.into(db.products).insert(ProductsCompanion.insert(
+          name: product.name,
+          price: product.price.toDouble(),
+          barcode: product.barcode,
+        ));
+  });
 }
 
 Future<void> updateProduct(models.Product product) async {
@@ -75,22 +90,47 @@ Future<List<models.CustomerWithBalance>> queryCustomers(
   final balance = coalesce([debtSum, const Constant(0.0)]) -
       coalesce([paymentSum, const Constant(0.0)]);
 
+  final lastEntryAt = entries.createdAt.max();
+
   final query = db.select(customers).join([
     leftOuterJoin(entries, entries.customerId.equalsExp(customers.id),
         useColumns: false),
   ])
-    ..where(trashed ? customers.deletedAt.isNotNull() : customers.deletedAt.isNull())
+    ..where(trashed
+        ? customers.deletedAt.isNotNull()
+        : customers.deletedAt.isNull())
     ..groupBy([customers.id])
     ..orderBy([OrderingTerm.asc(customers.name.collate(Collate.noCase))])
-    ..addColumns([balance]);
+    ..addColumns([balance, lastEntryAt]);
 
   final rows = await query.get();
+  final entriesByCustomer = await _entriesByCustomer();
   return rows.map((row) {
+    final customerEntries =
+        entriesByCustomer[row.readTable(customers).id] ?? const [];
     return models.CustomerWithBalance(
       customer: _toCustomer(row.readTable(customers)),
       balance: models.roundToCentavos(row.read(balance) ?? 0),
+      lastEntryAt: row.read(lastEntryAt),
+      owingSince: models.owingSince(customerEntries),
     );
   }).toList();
+}
+
+/// Every customer's entries, newest first, for working out how old debts are.
+Future<Map<int, List<models.UtangEntry>>> _entriesByCustomer() async {
+  final db = _getDatabase();
+  final rows = await (db.select(db.utangEntries)
+        ..orderBy([
+          (e) => OrderingTerm.desc(e.createdAt),
+          (e) => OrderingTerm.desc(e.id),
+        ]))
+      .get();
+  final byCustomer = <int, List<models.UtangEntry>>{};
+  for (final row in rows) {
+    byCustomer.putIfAbsent(row.customerId, () => []).add(_toEntry(row));
+  }
+  return byCustomer;
 }
 
 /// Looks up a single customer by id, whether active or trashed.
@@ -99,20 +139,6 @@ Future<models.Customer?> getCustomer(int id) async {
   final row = await (db.select(db.customers)..where((c) => c.id.equals(id)))
       .getSingleOrNull();
   return row == null ? null : _toCustomer(row);
-}
-
-/// Returns the names of all active (non-trashed) customers, optionally
-/// excluding the customer with [excludeId] (useful when editing so a
-/// customer doesn't match against itself).
-Future<List<String>> activeCustomerNames({int? excludeId}) async {
-  final db = _getDatabase();
-
-  final rows =
-      await (db.select(db.customers)..where((c) => c.deletedAt.isNull())).get();
-  return rows
-      .where((r) => r.id != excludeId)
-      .map((r) => r.name)
-      .toList();
 }
 
 Future<int> insertCustomer(models.Customer customer) {
@@ -180,18 +206,47 @@ Future<List<models.UtangEntry>> queryEntries(int customerId) async {
   return rows.map(_toEntry).toList();
 }
 
-Future<void> insertEntry({
+/// Adds an entry and returns its id.
+Future<int> insertEntry({
   required int customerId,
   required models.UtangType type,
   required double amount,
   String? note,
 }) async {
   final db = _getDatabase();
-  await db.into(db.utangEntries).insert(UtangEntriesCompanion.insert(
+  return db.into(db.utangEntries).insert(UtangEntriesCompanion.insert(
         customerId: customerId,
         type: type,
-        amount: amount,
+        amount: models.roundToCentavos(amount),
         note: Value(note),
+      ));
+}
+
+Future<void> updateEntry(models.UtangEntry entry) async {
+  final db = _getDatabase();
+  await (db.update(db.utangEntries)..where((e) => e.id.equals(entry.id!)))
+      .write(UtangEntriesCompanion(
+    type: Value(entry.type),
+    amount: Value(models.roundToCentavos(entry.amount)),
+    note: Value(entry.note),
+  ));
+}
+
+Future<void> deleteEntry(int id) async {
+  final db = _getDatabase();
+  await (db.delete(db.utangEntries)..where((e) => e.id.equals(id))).go();
+}
+
+/// Puts a deleted entry back in its original place in the ledger.
+Future<void> restoreEntry(models.UtangEntry entry) async {
+  final db = _getDatabase();
+  await db.into(db.utangEntries).insert(UtangEntriesCompanion.insert(
+        id: Value(entry.id!),
+        customerId: entry.customerId,
+        type: entry.type,
+        amount: entry.amount,
+        note: Value(entry.note),
+        createdAt: Value(entry.createdAt!),
       ));
 }
 

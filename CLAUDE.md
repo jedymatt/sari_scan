@@ -12,7 +12,7 @@ Sari Scan is a Flutter **Android-only** app for sari-sari stores (small retail s
 - Export and import functionality for backup and restore
 - Standalone static website for managing products (uses import/export files, no backend)
 
-**Limitations:** Price lookup relies on barcodes; not suitable for products without barcodes (e.g., eggs, onions, garlic).
+**Limitations:** Price lookup relies on barcodes; products without one (e.g., eggs, onions, garlic) are saved with an empty barcode and found by name in the Products list.
 
 ## Commands
 
@@ -59,12 +59,12 @@ Both `key.properties` and the keystore it names are gitignored, so **a fresh clo
 **No state management library** — uses StatefulWidget with setState directly. No dependency injection or repository pattern.
 
 ### Data Flow
-Pages call database functions directly from `lib/db.dart`. The database layer exposes top-level async functions that use a singleton Drift database instance. StatefulWidget pages reload data after navigation (the `_navigateAndRefresh` pattern — e.g. HomePage refreshes product count and total outstanding after returning from other pages).
+Pages call database functions directly from `lib/db.dart`. The database layer exposes top-level async functions that use a singleton Drift database instance. Pages reload their data after navigation. `HomePage` keeps both tabs alive in an `IndexedStack`, so it bumps a `refreshToken` to make them reload on a tab change and after scanning.
 
 `lib/db.dart` exposes:
 - Products: `queryProducts()`, `insertProduct()`, `updateProduct()`, `deleteProduct()`
-- Customers: `queryCustomers({trashed})`, `getCustomer()`, `activeCustomerNames({excludeId})`, `insertCustomer()`, `updateCustomer()`, `deleteCustomer()`, `setCustomerTrashed()`, `purgeExpiredTrash()`
-- Entries: `insertEntry()`, `totalOutstanding()`
+- Customers: `queryCustomers({trashed})`, `getCustomer()`, `insertCustomer()`, `updateCustomer()`, `deleteCustomer()`, `setCustomerTrashed()`, `purgeExpiredTrash()`
+- Entries: `queryEntries()`, `insertEntry()`, `updateEntry()`, `deleteEntry()`, `restoreEntry()`, `totalOutstanding()`
 - Tests: `setDatabaseForTesting()` / `resetDatabaseForTesting()` to inject an in-memory executor
 
 `queryCustomers()` computes each balance in SQL with a left join and filtered sums, so the list view does not need to load every entry.
@@ -76,28 +76,41 @@ Pages call database functions directly from `lib/db.dart`. The database layer ex
 - `lib/database.g.dart` — Generated Drift code (do not edit manually)
 - `lib/db.dart` — Database API layer exposing top-level functions; uses singleton Drift database
 - `lib/core/currency.dart` — Philippine Peso formatter (`phpFormat`)
+- `lib/core/brand_theme.dart` — `BrandTheme.light` / `.dark`: all colors and shared component styling
+- `lib/core/crimped_border.dart` — `CrimpedBorder`, the zigzag snack-pack edge used by app bars and panels
 - `lib/core/date_format.dart` — Locale-aware `entryDateFormat()` / `entryTimeFormat()` for ledger entries
 - `lib/core/trash.dart` — `trashRetention` (30 days) and pure `daysUntilPurge()`
-- `lib/l10n/` — Internationalization; edit `app_en.arb` / `app_ceb.arb`, the `.dart` files are generated
-- `lib/pages/camera_page.dart` — Barcode scanning via `mobile_scanner`; shows product price or "not found" inline as overlay
-- `lib/pages/home_page.dart` — Entry point with product count, total outstanding, and navigation cards
+- `lib/l10n/` — Internationalization; English uses "Debts", "Debt" and "Payment" where Cebuano uses Mga Utang, utang and bayad; edit `app_en.arb` / `app_ceb.arb`, the `.dart` files are generated
+- `lib/core/amount.dart` — `parseAmount()` and friends, shared by price and utang fields
+- `lib/core/search.dart` — `searchItems()`, the in-memory search behind both lists
+- `lib/core/feedback.dart` — `showMessage()` (snackbar with optional Undo), `trySave()`, `runUndo()`
+- `lib/core/scan_picker.dart` — `pickBarcode()`, which barcode in view the user means
+- `lib/core/running_total.dart` — `RunningTotal`, items added up while scanning; in memory only
+- `lib/core/phone_settings.dart` — `openPhoneSettings()`, a method channel handled in `MainActivity.kt`
+- `lib/pages/running_total_sheet.dart` — The running total, which can be saved as an utang
+- `lib/pages/home_page.dart` — Tab shell: Products, Scan, Mga Utang. Opens on Products so debts are not on show at the counter
+- `lib/pages/camera_page.dart` — Barcode scanning via `mobile_scanner`
 - `lib/pages/settings_page.dart` — Theme and language pickers
-- `lib/pages/product_management/` — CRUD screens for products
-  - `manage_products_page.dart` — List view with local search (filters by name/barcode in-memory)
-  - `register_product_page.dart` — Add new product with barcode pre-filled
-  - `edit_product_page.dart` — Edit existing product details
+- `lib/pages/product_management/`
+  - `products_page.dart` — Product list with search and sort
+  - `product_sheet.dart` — Bottom sheet to add, edit or delete a product
 - `lib/pages/mga_utang/` — Customer credit ledger
-  - `mga_utang_page.dart` — Customer list with Active/Trash tabs, search, total outstanding
-  - `customer_ledger_page.dart` — One customer's entries and running balance
+  - `mga_utang_page.dart` — Customer list with search, sort, total, and quick add utang on each row
+  - `customer_ledger_page.dart` — One customer's balance and entries; tap an entry to correct it
   - `edit_customer_page.dart` — Add or edit a customer (name, optional phone)
-  - `add_entry_sheet.dart` — Bottom sheet for recording utang or bayad
+  - `add_entry_sheet.dart` — Bottom sheet for recording or correcting utang or bayad
+  - `pick_customer_sheet.dart` — Asks whose utang a running total is
+  - `trash_page.dart` — Trashed customers
 - `lib/components/` — Reusable UI components
+  - `brand/` — `RecordRow` (every list row), `ThumbBar`, `PriceTag`, `ScanBrackets`, `EmptyState`
 
 ### Mga Utang (customer credit ledger)
 Customers buy on credit and pay later. Each customer has a ledger of entries, each either a debt (`UtangType.debt`, "utang") or a payment (`UtangType.payment`, "bayad").
 
 - Balance is derived, never stored. `balanceOf()` in `lib/models.dart` is the single pure implementation; `queryCustomers()` mirrors the same arithmetic in SQL for list views.
 - Peso amounts round to whole centavos via `roundToCentavos()` so a settled balance compares equal to zero instead of leaving floating-point residue.
+- A new bayad starts at the full balance, since most customers settle in one go. Typing replaces it for a partial payment.
+- The ledger folds away entries from before the last settled balance (`currentEntryCount()`); `owingSince()` drives the "Oldest utang" sort.
 - `totalOutstanding()` sums only positive balances — an overpaid customer does not reduce the store total.
 
 ### Trash (soft delete)
@@ -105,7 +118,7 @@ Customers are soft-deleted, not removed. `Customers.deletedAt` is the flag.
 
 - Trashed customers are view-only and show a "deletes in N days" countdown from `daysUntilPurge()`.
 - Retention is 30 days (`trashRetention`).
-- There is no scheduler or backend, so `purgeExpiredTrash()` runs on app startup and when the Trash tab opens.
+- There is no scheduler or backend, so `purgeExpiredTrash()` runs on app startup and when the Trash page opens.
 - Only trashed customers can be permanently deleted; active ones must be trashed first.
 
 ### Theme and Locale Management
@@ -117,15 +130,29 @@ Theme mode (system/light/dark) and locale (English/Cebuano) are held in `MyApp` 
 
 Cebuano has no Flutter-bundled Material or Cupertino localizations, so `main.dart` registers `_CebuanoMaterialLocalizationsDelegate` and `_CebuanoCupertinoLocalizationsDelegate` that fall back to English. `lib/core/date_format.dart` does the same for `intl` date patterns — it checks `DateFormat.localeExists` and falls back rather than throwing.
 
+### Brand and styling
+The look comes from snack packs: coffee brown, soft crimped edges and a gold accent.
+
+The app icon is a snack pack whose barcode is also a shop window (wide bar) and door (long bar). Edit the SVGs in `assets/`, export each to the PNG beside it (`icon.png` at 512px, the others at 1024px), then run `dart run flutter_launcher_icons`. Copy shape or color changes to `res/drawable/splash_logo.xml` too. The launcher background is white because Android shows black behind a transparent icon.
+
+- Style shared components in `BrandTheme`, not per page. Pages should not set their own corner radius, button size, or input border.
+- Read colors from `ColorScheme` roles: `tertiaryContainer` is gold for prices and the main action, `primary` is coffee brown for the brand and plain controls, `secondary` is blue for payment (bayad) and settled, `error` is brick red for debt (utang) or delete.
+- Crimped edges belong on headers, bottom bars and the scan result card, not on rows, forms or sheets.
+- Reversible actions happen at once and offer Undo. Only permanent customer deletion asks first.
+- A failed save keeps the form open with what was typed. Forms use `DiscardGuard`, and sheets cannot be dragged closed because that would skip it.
+- `test/brand_theme_test.dart` checks that text color pairs meet 4.5:1 contrast in both themes. Add new pairs there.
+
 ### Navigation
 Imperative navigation with `Navigator.push()`. No named routes.
 
 ### Barcode Scanning Flow
-1. `CameraPage` uses `mobile_scanner` with StreamBuilder to listen for barcode scans
-2. Queries products from database via FutureBuilder
-3. If barcode matches existing product, displays price overlay with edit option
-4. If no match, shows "Product not found" with button to navigate to `RegisterProductPage` (pre-fills barcode)
-5. Camera is stopped during navigation and restarted on return
+1. `CameraPage` loads all products into a map by barcode, and shows "not in your list" only once that has succeeded
+2. `pickBarcode()` keeps the current barcode while it is in view, otherwise takes the one nearest the center
+3. The result card stays until another barcode is scanned or it is closed
+4. Adding or editing opens `ProductForm` in a sheet with the camera stopped; saving goes back to scanning
+5. On return from the background the camera restarts only if the app was really hidden, so the permission prompt cannot loop
+
+To test scanning on the emulator, set a barcode PNG with `adb emu virtualscene-image wall <png>` and play the `Walk_to_image_room` macro with `adb emu automation play`.
 
 ### Database Schema
 Uses **Drift** for type-safe database operations. SQLite database `sari_scan.db`, **schema version 3**:
