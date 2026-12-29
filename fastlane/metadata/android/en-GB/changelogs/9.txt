@@ -1,0 +1,5 @@
+Smoother for stores with a lot of records.
+
+- Debts, products and long customer ledgers open without freezing
+- Choosing a customer for a scanned total is faster
+- Prices and amounts above ₱9,999,999.99 are refused, so a barcode typed as a price is caught
