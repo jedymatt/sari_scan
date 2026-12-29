@@ -3,6 +3,8 @@ import 'package:sari_scan/components/back_to_top_button.dart';
 import 'package:sari_scan/components/brand/empty_state.dart';
 import 'package:sari_scan/components/brand/price_tag.dart';
 import 'package:sari_scan/components/brand/record_row.dart';
+import 'package:sari_scan/components/change_highlight.dart';
+import 'package:sari_scan/components/delayed_spinner.dart';
 import 'package:sari_scan/components/search_field.dart';
 import 'package:sari_scan/components/settings_button.dart';
 import 'package:sari_scan/components/sort_button.dart';
@@ -26,7 +28,8 @@ class ProductsPage extends StatefulWidget {
   State<ProductsPage> createState() => _ProductsPageState();
 }
 
-class _ProductsPageState extends State<ProductsPage> {
+class _ProductsPageState extends State<ProductsPage>
+    with SingleTickerProviderStateMixin, ChangeHighlight {
   final _searchController = TextEditingController();
   final _scrollController = ScrollController();
   List<Product>? _products;
@@ -61,17 +64,28 @@ class _ProductsPageState extends State<ProductsPage> {
 
   Future<void> _load() async {
     try {
+      final before = _products;
       final products = await queryProducts();
       if (!mounted) return;
       setState(() {
         _products = products;
         _loadFailed = false;
       });
+      if (before != null) _highlightChange(before, products);
     } catch (error, stack) {
       FlutterError.reportError(
           FlutterErrorDetails(exception: error, stack: stack));
       if (mounted) setState(() => _loadFailed = true);
     }
+  }
+
+  void _highlightChange(List<Product> before, List<Product> after) {
+    highlightRow(findOnlyChange(
+      before: before,
+      after: after,
+      idOf: (product) => product.id!,
+      contentOf: (product) => product,
+    ));
   }
 
   Future<void> _edit(Product product) async {
@@ -144,7 +158,7 @@ class _ProductsPageState extends State<ProductsPage> {
       );
     }
     if (products == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const DelayedSpinner();
     }
     if (products.isEmpty) {
       return EmptyState(
@@ -186,11 +200,15 @@ class _ProductsPageState extends State<ProductsPage> {
       itemCount: products.length,
       itemBuilder: (context, index) {
         final product = products[index];
-        return RecordRow(
-          title: product.name,
-          subtitle: product.barcode.isEmpty ? l10n.noBarcode : product.barcode,
-          amount: PriceTag(product.price),
-          onTap: () => _edit(product),
+        return highlightable(
+          id: product.id!,
+          row: RecordRow(
+            title: product.name,
+            subtitle:
+                product.barcode.isEmpty ? l10n.noBarcode : product.barcode,
+            amount: PriceTag(product.price),
+            onTap: () => _edit(product),
+          ),
         );
       },
     );

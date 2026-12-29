@@ -94,6 +94,7 @@ The database runs in a background isolate so that large queries do not freeze th
 - `lib/core/brand_theme.dart` — `BrandTheme.light` / `.dark`: all colors and shared component styling
 - `lib/core/crimped_border.dart` — `CrimpedBorder`, the zigzag snack-pack edge used by app bars and panels
 - `lib/core/date_format.dart` — Locale-aware `entryDateFormat()` / `entryTimeFormat()` for ledger entries
+- `lib/core/motion.dart` — `Motion`, the shared animation durations and curve
 - `lib/core/trash.dart` — `trashRetention` (30 days) and pure `daysUntilPurge()`
 - `lib/l10n/` — Internationalization; English uses "Debts", "Debt" and "Payment" where Cebuano uses Mga Utang, utang and bayad; edit `app_en.arb` / `app_ceb.arb`, the `.dart` files are generated
 - `lib/core/amount.dart` — `parseAmount()`, `maxAmount` and friends, shared by price and utang fields
@@ -117,6 +118,8 @@ The database runs in a background isolate so that large queries do not freeze th
   - `pick_customer_sheet.dart` — Asks whose utang a running total is
   - `trash_page.dart` — Trashed customers
 - `lib/components/` — Reusable UI components
+  - `change_highlight.dart`, `changing_figure.dart`, `reveal.dart`, `delayed_spinner.dart` — Shared motion
+  - `running_total_bar.dart` — The total shown while scanning
   - `back_to_top_button.dart` — Shown on Products and Mga Utang once more than a screen has been scrolled past
   - `brand/` — `RecordRow` (every list row), `ThumbBar`, `PriceTag`, `ScanBrackets`, `EmptyState`
 
@@ -157,6 +160,14 @@ The app icon is a snack pack whose barcode is also a shop window (wide bar) and 
 - Reversible actions happen at once and offer Undo. Only permanent customer deletion asks first.
 - A failed save keeps the form open with what was typed. Forms use `DiscardGuard`, and sheets cannot be dragged closed because that would skip it.
 - `test/brand_theme_test.dart` checks that text color pairs meet 4.5:1 contrast in both themes. Add new pairs there.
+
+### Motion
+Motion shows what changed and never delays a tap. Take durations and the curve from `lib/core/motion.dart`, and use `Motion.of()` or `Motion.isOff()` so nothing moves when the phone has animations turned off.
+
+- Amounts never count up or cross-fade, because a half-way figure looks like a real one. `ChangingFigure` shows the new amount in full from the first frame.
+- `ChangeHighlight` tints the one row that a reload added or changed, on Products, Mga Utang and the ledger.
+- Nothing may move under a finger. `RunningTotalBar` keeps its space while empty and the customer picker fills its sheet, so that a quick second tap cannot hit something else.
+- No looping animations: they repaint constantly and hang `pumpAndSettle` in tests.
 
 ### Navigation
 Imperative navigation with `Navigator.push()`. No named routes.

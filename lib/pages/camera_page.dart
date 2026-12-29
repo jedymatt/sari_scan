@@ -5,10 +5,13 @@ import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:sari_scan/components/brand/empty_state.dart';
 import 'package:sari_scan/components/brand/scan_brackets.dart';
+import 'package:sari_scan/components/brand/snap_on_found.dart';
 import 'package:sari_scan/components/product_detail_overlay_content.dart';
+import 'package:sari_scan/components/running_total_bar.dart';
 import 'package:sari_scan/components/scan_result_card.dart';
 import 'package:sari_scan/core/currency.dart';
 import 'package:sari_scan/core/feedback.dart';
+import 'package:sari_scan/core/motion.dart';
 import 'package:sari_scan/core/phone_settings.dart';
 import 'package:sari_scan/core/running_total.dart';
 import 'package:sari_scan/core/scan_picker.dart';
@@ -211,6 +214,12 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
     if (leave == true && mounted) Navigator.of(context).pop();
   }
 
+  /// Null while there is no barcode, or the products are still loading.
+  bool? get _isFound {
+    final code = _scannedCode;
+    return code == null ? null : _productsByBarcode?.containsKey(code);
+  }
+
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
@@ -265,18 +274,21 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
                     rect: scanWindow.deflate(24),
                     // The dark edge keeps gold visible on white packaging.
                     child: IgnorePointer(
-                      child: ScanBrackets(
-                        color: Colors.black54,
-                        strokeWidth: 10,
-                        armLength: 40,
-                        child: Padding(
-                          // Centers the thinner stroke on the wider one.
-                          padding: const EdgeInsets.all(2.5),
-                          child: ScanBrackets(
-                            color: colorScheme.tertiaryContainer,
-                            strokeWidth: 5,
-                            armLength: 40,
-                            child: const SizedBox.expand(),
+                      child: SnapOnFound(
+                        foundCode: _productsByBarcode?[_scannedCode]?.barcode,
+                        child: ScanBrackets(
+                          color: Colors.black54,
+                          strokeWidth: 10,
+                          armLength: 40,
+                          child: Padding(
+                            // Centers the thinner stroke on the wider one.
+                            padding: const EdgeInsets.all(2.5),
+                            child: ScanBrackets(
+                              color: colorScheme.tertiaryContainer,
+                              strokeWidth: 5,
+                              armLength: 40,
+                              child: const SizedBox.expand(),
+                            ),
                           ),
                         ),
                       ),
@@ -292,9 +304,10 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
                           _AnimatedResult(
                             key: const ValueKey('result'),
                             code: _scannedCode,
+                            isFound: _isFound,
                             child: _buildResult(),
                           ),
-                          _TotalBar(total: _total, onTap: _openTotal),
+                          RunningTotalBar(total: _total, onTap: _openTotal),
                         ],
                       ),
                     ),
@@ -343,7 +356,10 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
     return ProductDetailOverlayContent(
       productName: product.name,
       price: product.price,
-      onAdd: () => _total.addOne(product),
+      onAdd: () {
+        HapticFeedback.lightImpact();
+        _total.addOne(product);
+      },
       onEdit: () => _openProductSheet(
           () => showEditProductSheet(context, product: product)),
       onClose: _closeResult,
@@ -351,66 +367,33 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
   }
 }
 
-/// Slides each new result up from the bottom.
+/// Slides each new result up from the bottom, including when a barcode that
+/// was not in the list has just been added.
 class _AnimatedResult extends StatelessWidget {
-  const _AnimatedResult({super.key, required this.code, required this.child});
-
-  static const _duration = Duration(milliseconds: 220);
+  const _AnimatedResult({
+    super.key,
+    required this.code,
+    required this.isFound,
+    required this.child,
+  });
 
   final String? code;
+  final bool? isFound;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final start = Tween(begin: const Offset(0, 0.2), end: Offset.zero);
     return AnimatedSwitcher(
-      duration:
-          MediaQuery.disableAnimationsOf(context) ? Duration.zero : _duration,
+      duration: Motion.of(context, Motion.standard),
       reverseDuration: Duration.zero,
-      switchInCurve: Curves.easeOutCubic,
+      switchInCurve: Motion.curve,
       transitionBuilder: (child, animation) => FadeTransition(
         opacity: animation,
         child:
             SlideTransition(position: start.animate(animation), child: child),
       ),
-      child: KeyedSubtree(key: ValueKey(code), child: child),
-    );
-  }
-}
-
-class _TotalBar extends StatelessWidget {
-  const _TotalBar({required this.total, required this.onTap});
-
-  final RunningTotal total;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-
-    return ListenableBuilder(
-      listenable: total,
-      builder: (context, _) {
-        if (total.isEmpty) return const SizedBox.shrink();
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: FilledButton(
-            onPressed: onTap,
-            style: FilledButton.styleFrom(minimumSize: const Size(64, 56)),
-            child: Row(
-              children: [
-                Expanded(child: Text(l10n.itemCount(total.itemCount))),
-                Text(
-                  phpFormat.format(total.amount),
-                  style: const TextStyle(
-                      fontSize: 22, fontWeight: FontWeight.w900),
-                ),
-                const Icon(Icons.chevron_right),
-              ],
-            ),
-          ),
-        );
-      },
+      child: KeyedSubtree(key: ValueKey((code, isFound)), child: child),
     );
   }
 }
@@ -507,6 +490,8 @@ class _UnknownProductCard extends StatelessWidget {
     return ScanResultCard(
       onClose: onClose,
       children: [
+        const Icon(Icons.help_outline, size: 32),
+        const SizedBox(height: 4),
         Text(
           l10n.notInListYet,
           textAlign: TextAlign.center,

@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:sari_scan/l10n/app_localizations.dart';
 import 'package:sari_scan/components/discard_guard.dart';
+import 'package:sari_scan/components/reveal.dart';
 import 'package:sari_scan/core/feedback.dart';
 import 'package:sari_scan/db.dart';
+import 'package:sari_scan/l10n/app_localizations.dart';
 import 'package:sari_scan/models.dart';
 
 /// Adds or edits a customer. Pops with the customer's id once saved, or with
@@ -90,6 +91,18 @@ class _EditCustomerPageState extends State<EditCustomerPage> {
     showMessage(context, AppLocalizations.of(context)!.saveFailed);
   }
 
+  Widget? _buildDuplicateHint() {
+    final id = _duplicateId;
+    if (id == null) return null;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: _DuplicateNameHint(
+        name: _nameController.text.trim(),
+        onOpen: _isEditing ? null : () => Navigator.of(context).pop(id),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -124,15 +137,7 @@ class _EditCustomerPageState extends State<EditCustomerPage> {
                       return null;
                     },
                   ),
-                  if (_duplicateId case final id?) ...[
-                    const SizedBox(height: 8),
-                    _DuplicateNameHint(
-                      name: _nameController.text.trim(),
-                      onOpen: _isEditing
-                          ? null
-                          : () => Navigator.of(context).pop(id),
-                    ),
-                  ],
+                  Reveal(child: _buildDuplicateHint()),
                   const SizedBox(height: 16),
                   TextFormField(
                     controller: _phoneController,

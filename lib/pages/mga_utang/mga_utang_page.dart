@@ -3,6 +3,9 @@ import 'package:sari_scan/components/back_to_top_button.dart';
 import 'package:sari_scan/components/balance_text.dart';
 import 'package:sari_scan/components/brand/empty_state.dart';
 import 'package:sari_scan/components/brand/record_row.dart';
+import 'package:sari_scan/components/change_highlight.dart';
+import 'package:sari_scan/components/changing_figure.dart';
+import 'package:sari_scan/components/delayed_spinner.dart';
 import 'package:sari_scan/components/search_field.dart';
 import 'package:sari_scan/components/settings_button.dart';
 import 'package:sari_scan/components/sort_button.dart';
@@ -31,7 +34,8 @@ class MgaUtangPage extends StatefulWidget {
   State<MgaUtangPage> createState() => _MgaUtangPageState();
 }
 
-class _MgaUtangPageState extends State<MgaUtangPage> {
+class _MgaUtangPageState extends State<MgaUtangPage>
+    with SingleTickerProviderStateMixin, ChangeHighlight {
   final _searchController = TextEditingController();
   final _scrollController = ScrollController();
   List<CustomerWithBalance>? _customers;
@@ -66,17 +70,29 @@ class _MgaUtangPageState extends State<MgaUtangPage> {
 
   Future<void> _load() async {
     try {
+      final before = _customers;
       final customers = await queryCustomers();
       if (!mounted) return;
       setState(() {
         _customers = customers;
         _loadFailed = false;
       });
+      if (before != null) _highlightChange(before, customers);
     } catch (error, stack) {
       FlutterError.reportError(
           FlutterErrorDetails(exception: error, stack: stack));
       if (mounted) setState(() => _loadFailed = true);
     }
+  }
+
+  void _highlightChange(
+      List<CustomerWithBalance> before, List<CustomerWithBalance> after) {
+    highlightRow(findOnlyChange(
+      before: before,
+      after: after,
+      idOf: (item) => item.customer.id!,
+      contentOf: (item) => (item.customer.name, item.balance),
+    ));
   }
 
   List<CustomerWithBalance> _visible(List<CustomerWithBalance> customers) {
@@ -196,7 +212,7 @@ class _MgaUtangPageState extends State<MgaUtangPage> {
       );
     }
     if (customers == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const DelayedSpinner();
     }
     if (customers.isEmpty) {
       return EmptyState(
@@ -229,7 +245,10 @@ class _MgaUtangPageState extends State<MgaUtangPage> {
           SliverToBoxAdapter(child: _buildSummary(l10n, customers)),
         SliverList.builder(
           itemCount: visible.length,
-          itemBuilder: (context, index) => _buildRow(l10n, visible[index]),
+          itemBuilder: (context, index) => highlightable(
+            id: visible[index].customer.id!,
+            row: _buildRow(l10n, visible[index]),
+          ),
         ),
         const SliverPadding(padding: EdgeInsets.only(bottom: 24)),
       ],
@@ -250,12 +269,15 @@ class _MgaUtangPageState extends State<MgaUtangPage> {
           Text(l10n.totalOutstanding, style: theme.textTheme.bodyLarge),
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(
-              phpFormat.format(total),
-              style: theme.textTheme.displaySmall?.copyWith(
-                color: total > 0
-                    ? theme.colorScheme.error
-                    : theme.colorScheme.secondary,
+            child: ChangingFigure(
+              value: total,
+              child: Text(
+                phpFormat.format(total),
+                style: theme.textTheme.displaySmall?.copyWith(
+                  color: total > 0
+                      ? theme.colorScheme.error
+                      : theme.colorScheme.secondary,
+                ),
               ),
             ),
           ),

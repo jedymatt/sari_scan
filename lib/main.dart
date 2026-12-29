@@ -10,12 +10,27 @@ import 'package:sari_scan/db.dart';
 const _themeModeKey = 'theme_mode';
 const _localeKey = 'locale';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Fire-and-forget: cleanup must never delay or crash app launch. The
   // trash tab purges again on open, so a failed pass here loses nothing.
   purgeTrashAtStartup();
+  await readSettingsAtStartup();
   runApp(const MyApp());
+}
+
+/// Reads the saved settings before the first frame, so the app does not open
+/// in the wrong theme or language for a moment. Never blocks the launch.
+Future<void> readSettingsAtStartup() async {
+  try {
+    await SharedPreferences.getInstance();
+  } catch (e, stack) {
+    FlutterError.reportError(FlutterErrorDetails(
+      exception: e,
+      stack: stack,
+      context: ErrorDescription('reading settings at startup'),
+    ));
+  }
 }
 
 /// Best-effort trash purge that reports failures instead of throwing.

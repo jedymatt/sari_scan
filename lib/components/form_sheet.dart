@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sari_scan/core/motion.dart';
 import 'package:sari_scan/l10n/app_localizations.dart';
 
 /// Opens [form] in a bottom sheet that scrolls and stays clear of both the
@@ -25,6 +26,10 @@ Future<T?> showScrollableSheet<T>(
     // Dragging would close the sheet without asking to discard changes.
     enableDrag: false,
     showDragHandle: false,
+    sheetAnimationStyle: const AnimationStyle(
+      duration: Motion.standard,
+      reverseDuration: Motion.quick,
+    ),
     builder: (context) => Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SafeArea(top: false, child: scrollable),
