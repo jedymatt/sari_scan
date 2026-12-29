@@ -216,6 +216,11 @@ class AppLocalizationsCeb extends AppLocalizations {
   String get priceAboveZero => 'Pagbutang ug presyo nga labaw sa zero';
 
   @override
+  String amountTooLarge(String max) {
+    return 'Kinahanglan dili molapas sa $max';
+  }
+
+  @override
   String get useNumbersOnly => 'Numero lang, pananglitan 1000 o 12.50';
 
   @override

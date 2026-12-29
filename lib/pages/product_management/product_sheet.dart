@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:sari_scan/components/discard_guard.dart';
 import 'package:sari_scan/components/form_sheet.dart';
 import 'package:sari_scan/core/amount.dart';
+import 'package:sari_scan/core/currency.dart';
 import 'package:sari_scan/core/feedback.dart';
 import 'package:sari_scan/db.dart';
 import 'package:sari_scan/l10n/app_localizations.dart';
@@ -236,6 +237,9 @@ class _ProductFormState extends State<ProductForm> {
     if (text.trim().isEmpty) return l10n.pleaseEnterPrice;
     final price = parseAmount(text);
     if (price == null) return l10n.useNumbersOnly;
+    if (price > maxAmount) {
+      return l10n.amountTooLarge(phpFormat.format(maxAmount));
+    }
     if (!isValidAmount(price)) return l10n.priceAboveZero;
     return null;
   }

@@ -72,19 +72,21 @@ The service account key is read from `~/.config/sari_scan/play-store-key.json`, 
 **No state management library** — uses StatefulWidget with setState directly. No dependency injection or repository pattern.
 
 ### Data Flow
-Pages call database functions directly from `lib/db.dart`. The database layer exposes top-level async functions that use a singleton Drift database instance. Pages reload their data after navigation. `HomePage` keeps both tabs alive in an `IndexedStack`, so it bumps a `refreshToken` to make them reload on a tab change and after scanning.
+Pages call database functions directly from `lib/db.dart`. The database layer exposes top-level async functions that use a singleton Drift database instance. Pages reload their data after navigation. `HomePage` keeps both tabs alive in an `IndexedStack`, so it bumps the shown tab's `refreshToken` to make it reload on a tab change and after scanning.
 
 `lib/db.dart` exposes:
 - Products: `queryProducts()`, `insertProduct()`, `updateProduct()`, `deleteProduct()`
 - Customers: `queryCustomers({trashed})`, `getCustomer()`, `insertCustomer()`, `updateCustomer()`, `deleteCustomer()`, `setCustomerTrashed()`, `purgeExpiredTrash()`
-- Entries: `queryEntries()`, `insertEntry()`, `updateEntry()`, `deleteEntry()`, `restoreEntry()`, `totalOutstanding()`
+- Entries: `queryEntries()`, `insertEntry()`, `updateEntry()`, `deleteEntry()`, `restoreEntry()`
 - Tests: `setDatabaseForTesting()` / `resetDatabaseForTesting()` to inject an in-memory executor
 
-`queryCustomers()` computes each balance in SQL with a left join and filtered sums, so the list view does not need to load every entry.
+`queryCustomers()` computes each balance in SQL with a left join and filtered sums, so the list view does not need to load every entry. `_queryOwingSince()` does the same for when each debt began; `test/large_data_test.dart` checks that it agrees with `currentEntryCount()`.
+
+The database runs in a background isolate so that large queries do not freeze the screen. Lists build rows lazily (`ListView.builder` or slivers); do not build one widget per record up front.
 
 ### Key Files
 - `lib/main.dart` — App entry point, MaterialApp with Material 3, theme and locale management, startup trash purge
-- `lib/models.dart` — `Product`, `Customer`, `UtangEntry`, `CustomerWithBalance`, `UtangType` enum, plus pure `balanceOf()` and `roundToCentavos()`
+- `lib/models.dart` — `Product`, `Customer`, `UtangEntry`, `CustomerWithBalance`, `UtangType` enum, plus pure `balanceOf()`, `totalOutstanding()` and `roundToCentavos()`
 - `lib/database.dart` — Drift table definitions and migration strategy
 - `lib/database.g.dart` — Generated Drift code (do not edit manually)
 - `lib/db.dart` — Database API layer exposing top-level functions; uses singleton Drift database
@@ -94,7 +96,7 @@ Pages call database functions directly from `lib/db.dart`. The database layer ex
 - `lib/core/date_format.dart` — Locale-aware `entryDateFormat()` / `entryTimeFormat()` for ledger entries
 - `lib/core/trash.dart` — `trashRetention` (30 days) and pure `daysUntilPurge()`
 - `lib/l10n/` — Internationalization; English uses "Debts", "Debt" and "Payment" where Cebuano uses Mga Utang, utang and bayad; edit `app_en.arb` / `app_ceb.arb`, the `.dart` files are generated
-- `lib/core/amount.dart` — `parseAmount()` and friends, shared by price and utang fields
+- `lib/core/amount.dart` — `parseAmount()`, `maxAmount` and friends, shared by price and utang fields
 - `lib/core/search.dart` — `searchItems()`, the in-memory search behind both lists
 - `lib/core/feedback.dart` — `showMessage()` (snackbar with optional Undo), `trySave()`, `runUndo()`
 - `lib/core/scan_picker.dart` — `pickBarcode()`, which barcode in view the user means
@@ -123,7 +125,7 @@ Customers buy on credit and pay later. Each customer has a ledger of entries, ea
 - Balance is derived, never stored. `balanceOf()` in `lib/models.dart` is the single pure implementation; `queryCustomers()` mirrors the same arithmetic in SQL for list views.
 - Peso amounts round to whole centavos via `roundToCentavos()` so a settled balance compares equal to zero instead of leaving floating-point residue.
 - A new bayad starts at the full balance, since most customers settle in one go. Typing replaces it for a partial payment.
-- The ledger folds away entries from before the last settled balance (`currentEntryCount()`); `owingSince()` drives the "Oldest utang" sort.
+- The ledger folds away entries from before the last settled balance (`currentEntryCount()`); `CustomerWithBalance.owingSince` drives the "Oldest utang" sort.
 - `totalOutstanding()` sums only positive balances — an overpaid customer does not reduce the store total.
 
 ### Trash (soft delete)

@@ -14,6 +14,12 @@ class _BrokenDatabase extends QueryInterceptor {
       QueryExecutor executor, String statement, List<Object?> args) {
     throw StateError('database is corrupt');
   }
+
+  @override
+  Future<int> runDelete(
+      QueryExecutor executor, String statement, List<Object?> args) {
+    throw StateError('database is corrupt');
+  }
 }
 
 void main() {

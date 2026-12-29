@@ -14,9 +14,13 @@ double? parseAmount(String text) {
   return roundToCentavos(amount);
 }
 
+/// Far above any real price or debt, but low enough to catch a barcode number
+/// typed as an amount.
+const maxAmount = 9999999.99;
+
 /// Whether [amount] can be a price or a ledger entry. NaN and infinity parse
 /// as numbers but are not money.
-bool isValidAmount(double amount) => amount.isFinite && amount > 0;
+bool isValidAmount(double amount) => amount > 0 && amount <= maxAmount;
 
 /// Formats [amount] for editing: "18" or "18.50", without a peso sign.
 String editableAmount(num amount) => amount == amount.roundToDouble()

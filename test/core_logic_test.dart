@@ -28,6 +28,14 @@ void main() {
     test('rounds below a centavo to zero, which is not a valid amount', () {
       expect(isValidAmount(parseAmount('0.001')!), isFalse);
     });
+    test('a barcode number typed as an amount is not valid', () {
+      expect(isValidAmount(parseAmount('4800361410816')!), isFalse);
+      expect(isValidAmount(parseAmount('1e300')!), isFalse);
+    });
+    test('the largest allowed amount is valid', () {
+      expect(isValidAmount(maxAmount), isTrue);
+      expect(isValidAmount(maxAmount + 0.01), isFalse);
+    });
   });
 
   group('searchItems', () {
@@ -69,19 +77,17 @@ void main() {
         on(1, UtangType.debt, 100),
       ];
       expect(currentEntryCount(entries), 2);
-      expect(owingSince(entries), DateTime(2026, 1, 8));
     });
-    test('is absent once settled', () {
+    test('covers every entry once settled', () {
       final entries = [
         on(5, UtangType.payment, 100),
         on(1, UtangType.debt, 100),
       ];
       expect(currentEntryCount(entries), 2);
-      expect(owingSince(entries), isNull);
     });
     test('handles no entries and one entry', () {
       expect(currentEntryCount([]), 0);
-      expect(owingSince([on(3, UtangType.debt, 5)]), DateTime(2026, 1, 3));
+      expect(currentEntryCount([on(3, UtangType.debt, 5)]), 1);
     });
   });
 

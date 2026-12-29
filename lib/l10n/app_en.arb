@@ -253,6 +253,15 @@
   "saveAndScanNext": "Save and scan next",
   "notInListYet": "Not in your list yet",
   "priceAboveZero": "Enter a price above zero",
+  "amountTooLarge": "Enter {max} or less",
+  "@amountTooLarge": {
+    "description": "Error when a price, debt or payment is too large",
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
   "useNumbersOnly": "Use numbers only, like 1000 or 12.50",
   "nameSaved": "{name} saved",
   "@nameSaved": {

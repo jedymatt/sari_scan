@@ -449,6 +449,12 @@ abstract class AppLocalizations {
   /// **'Enter a price above zero'**
   String get priceAboveZero;
 
+  /// Error when a price, debt or payment is too large
+  ///
+  /// In en, this message translates to:
+  /// **'Enter {max} or less'**
+  String amountTooLarge(String max);
+
   /// No description provided for @useNumbersOnly.
   ///
   /// In en, this message translates to:

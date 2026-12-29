@@ -22,14 +22,17 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   _HomeTab _tab = _HomeTab.products;
 
-  /// Both tabs stay alive, so a hidden one must be told to reload.
-  int _refreshToken = 0;
+  /// Both tabs stay alive, so each must be told to reload when it is shown.
+  final _refreshTokens = {for (final tab in _HomeTab.values) tab: 0};
+
+  void _refreshShownTab() =>
+      _refreshTokens.update(_tab, (refreshToken) => refreshToken + 1);
 
   void _selectTab(_HomeTab tab) {
     FocusScope.of(context).unfocus();
     setState(() {
       _tab = tab;
-      _refreshToken++;
+      _refreshShownTab();
     });
   }
 
@@ -38,7 +41,7 @@ class _HomePageState extends State<HomePage> {
     await Navigator.of(context).push(
       MaterialPageRoute(builder: (context) => const CameraPage()),
     );
-    if (mounted) setState(() => _refreshToken++);
+    if (mounted) setState(_refreshShownTab);
   }
 
   @override
@@ -52,8 +55,11 @@ class _HomePageState extends State<HomePage> {
         body: IndexedStack(
           index: _tab.index,
           children: [
-            ProductsPage(onScan: _scan, refreshToken: _refreshToken),
-            MgaUtangPage(refreshToken: _refreshToken),
+            ProductsPage(
+              onScan: _scan,
+              refreshToken: _refreshTokens[_HomeTab.products]!,
+            ),
+            MgaUtangPage(refreshToken: _refreshTokens[_HomeTab.utang]!),
           ],
         ),
         bottomNavigationBar: _HomeBar(

@@ -59,6 +59,7 @@
   "saveAndScanNext": "I-save ug i-scan ang sunod",
   "notInListYet": "Wala pa sa imong listahan",
   "priceAboveZero": "Pagbutang ug presyo nga labaw sa zero",
+  "amountTooLarge": "Kinahanglan dili molapas sa {max}",
   "useNumbersOnly": "Numero lang, pananglitan 1000 o 12.50",
   "nameSaved": "Na-save ang {name}",
   "saveFailed": "Wala ma-save. Sulayi pag-usab.",
