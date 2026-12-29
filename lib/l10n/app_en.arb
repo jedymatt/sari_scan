@@ -4,172 +4,70 @@
   "@appTitle": {
     "description": "The title of the application"
   },
-
-  "greeting": "Good day!",
-  "@greeting": {
-    "description": "Greeting message on home page"
-  },
-
-  "totalProducts": "Total Products",
-  "@totalProducts": {
-    "description": "Label for product count card"
-  },
-
-  "scanBarcode": "Scan Barcode",
-  "@scanBarcode": {
-    "description": "Label for scan barcode action"
-  },
-
-  "lookupProductPrices": "Look up product prices",
-  "@lookupProductPrices": {
-    "description": "Subtitle for scan barcode action"
-  },
-
-  "manageProducts": "Manage Products",
-  "@manageProducts": {
-    "description": "Label for manage products action"
-  },
-
-  "addEditRemoveProducts": "Add, edit, or remove products",
-  "@addEditRemoveProducts": {
-    "description": "Subtitle for manage products action"
-  },
-
   "mgaUtang": "Mga Utang",
   "@mgaUtang": {
     "description": "Credit tracking feature label (Filipino term)"
   },
-
-  "comingSoon": "Coming Soon",
-  "@comingSoon": {
-    "description": "Placeholder for upcoming features"
-  },
-
   "settings": "Settings",
   "@settings": {
     "description": "Settings page title"
   },
-
   "appearance": "Appearance",
   "@appearance": {
     "description": "Appearance settings section"
   },
-
-  "systemDefault": "System default",
+  "systemDefault": "Same as phone",
   "@systemDefault": {
     "description": "Theme option for system default"
   },
-
   "light": "Light",
   "@light": {
     "description": "Light theme option"
   },
-
   "dark": "Dark",
   "@dark": {
     "description": "Dark theme option"
   },
-
   "pointCameraAtBarcode": "Point camera at a barcode",
   "@pointCameraAtBarcode": {
     "description": "Hint shown when no barcode is detected"
   },
-
-  "productNotFound": "Product not found",
-  "@productNotFound": {
-    "description": "Message when scanned barcode has no product"
-  },
-
-  "barcode": "Barcode",
-  "@barcode": {
-    "description": "Barcode label"
-  },
-
-  "barcodeWithValue": "Barcode: {value}",
-  "@barcodeWithValue": {
-    "description": "Barcode label with value",
-    "placeholders": {
-      "value": {
-        "type": "String"
-      }
-    }
-  },
-
-  "registerProduct": "Register Product",
-  "@registerProduct": {
-    "description": "Register product button and page title"
-  },
-
-  "edit": "Edit",
-  "@edit": {
-    "description": "Edit button label"
-  },
-
-  "editProduct": "Edit Product",
+  "editProduct": "Edit product",
   "@editProduct": {
     "description": "Edit product page title"
   },
-
-  "productName": "Product Name",
+  "productName": "Product name",
   "@productName": {
     "description": "Product name field label"
   },
-
   "price": "Price",
   "@price": {
     "description": "Price field label"
   },
-
   "pleaseEnterProductName": "Please enter a product name",
   "@pleaseEnterProductName": {
     "description": "Validation error for empty product name"
   },
-
   "pleaseEnterPrice": "Please enter a price",
   "@pleaseEnterPrice": {
     "description": "Validation error for empty price"
   },
-
-  "pleaseEnterValidNumber": "Please enter a valid number",
-  "@pleaseEnterValidNumber": {
-    "description": "Validation error for invalid number"
-  },
-
-  "saveProduct": "Save Product",
-  "@saveProduct": {
-    "description": "Save button for new product"
-  },
-
-  "saveChanges": "Save Changes",
+  "saveChanges": "Save changes",
   "@saveChanges": {
     "description": "Save button for editing product"
   },
-
-  "deleteProduct": "Delete Product",
+  "deleteProduct": "Delete product",
   "@deleteProduct": {
     "description": "Delete product button and dialog title"
   },
-
-  "confirmDeleteProduct": "Are you sure you want to delete \"{productName}\"?",
-  "@confirmDeleteProduct": {
-    "description": "Confirmation message for deleting product",
-    "placeholders": {
-      "productName": {
-        "type": "String"
-      }
-    }
-  },
-
   "cancel": "Cancel",
   "@cancel": {
     "description": "Cancel button label"
   },
-
   "delete": "Delete",
   "@delete": {
     "description": "Delete button label in confirmation dialog"
   },
-
   "productDeleted": "{productName} deleted",
   "@productDeleted": {
     "description": "Snackbar message after deleting product",
@@ -179,22 +77,18 @@
       }
     }
   },
-
-  "searchByNameOrBarcode": "Search by name or barcode",
+  "searchByNameOrBarcode": "Name or barcode",
   "@searchByNameOrBarcode": {
     "description": "Search field hint text"
   },
-
   "noProductsYet": "No products yet",
   "@noProductsYet": {
     "description": "Empty state title"
   },
-
   "scanBarcodeToAddFirstProduct": "Scan a barcode to add your first product",
   "@scanBarcodeToAddFirstProduct": {
     "description": "Empty state subtitle"
   },
-
   "productCount": "{count, plural, =1{1 product} other{{count} products}}",
   "@productCount": {
     "description": "Product count with plural support",
@@ -204,172 +98,102 @@
       }
     }
   },
-
-  "noMatchingProducts": "No matching products",
-  "@noMatchingProducts": {
-    "description": "Empty search results message"
-  },
-
   "language": "Language",
   "@language": {
     "description": "Language settings section"
   },
-
   "english": "English",
   "@english": {
     "description": "English language option"
   },
-
   "cebuano": "Cebuano",
   "@cebuano": {
     "description": "Cebuano language option"
   },
-
-  "mgaUtangSubtitle": "Track customer debts",
-  "@mgaUtangSubtitle": {
-    "description": "Subtitle for the Mga Utang home card"
-  },
-
   "noCustomersYet": "No customers yet",
   "@noCustomersYet": {
     "description": "Empty state title for customer list"
   },
-
   "addFirstCustomer": "Add a customer to start tracking utang",
   "@addFirstCustomer": {
     "description": "Empty state subtitle"
   },
-
-  "searchCustomers": "Search customers",
+  "searchCustomers": "Search name or phone",
   "@searchCustomers": {
     "description": "Customer search hint"
   },
-
-  "noMatchingCustomers": "No matching customers",
-  "@noMatchingCustomers": {
-    "description": "No search results"
-  },
-
-  "totalOutstanding": "Total Outstanding",
+  "totalOutstanding": "Total utang",
   "@totalOutstanding": {
     "description": "Label for total owed"
   },
-
-  "active": "Active",
-  "@active": {
-    "description": "Active customers filter"
-  },
-
   "trash": "Trash",
   "@trash": {
     "description": "Trash customers filter"
   },
-
-  "addCustomer": "Add Customer",
+  "addCustomer": "Add customer",
   "@addCustomer": {
     "description": "Add customer title"
   },
-
-  "editCustomer": "Edit Customer",
+  "editCustomer": "Edit customer",
   "@editCustomer": {
     "description": "Edit customer title"
   },
-
   "customerName": "Name",
   "@customerName": {
     "description": "Customer name field label"
   },
-
   "pleaseEnterCustomerName": "Please enter a name",
   "@pleaseEnterCustomerName": {
     "description": "Name validation error"
   },
-
   "phoneOptional": "Phone (optional)",
   "@phoneOptional": {
     "description": "Phone field label"
   },
-
-  "saveCustomer": "Save Customer",
+  "saveCustomer": "Save customer",
   "@saveCustomer": {
     "description": "Save customer button"
   },
-
-  "addUtang": "Add Utang",
-  "@addUtang": {
-    "description": "Add debt button"
-  },
-
-  "addBayad": "Add Bayad",
-  "@addBayad": {
-    "description": "Add payment button"
-  },
-
-  "balance": "Balance",
-  "@balance": {
-    "description": "Balance label"
-  },
-
   "settled": "Settled",
   "@settled": {
     "description": "Zero balance label"
   },
-
   "amount": "Amount",
   "@amount": {
     "description": "Amount field label"
   },
-
   "pleaseEnterAmount": "Please enter an amount",
   "@pleaseEnterAmount": {
     "description": "Amount required error"
   },
-
   "pleaseEnterValidAmount": "Enter an amount greater than zero",
   "@pleaseEnterValidAmount": {
     "description": "Amount positivity error"
   },
-
   "noteOptional": "Note (optional)",
   "@noteOptional": {
     "description": "Note field label"
   },
-
-  "save": "Save",
-  "@save": {
-    "description": "Generic save button"
-  },
-
   "moveToTrash": "Move to Trash",
   "@moveToTrash": {
     "description": "Move a customer to trash"
   },
-
   "restore": "Restore",
   "@restore": {
     "description": "Restore a customer from trash"
   },
-
-  "deletePermanently": "Delete Permanently",
+  "deletePermanently": "Delete permanently",
   "@deletePermanently": {
     "description": "Permanently delete a trashed customer"
   },
-
-  "movedToTrash": "Moved to trash",
-  "@movedToTrash": {
-    "description": "Snackbar after moving a customer to trash"
-  },
-
   "undo": "Undo",
   "@undo": {
     "description": "Undo action label"
   },
-
   "restored": "Restored",
   "@restored": {
     "description": "Snackbar after restoring a customer"
   },
-
   "deletesInDays": "{count, plural, =0{Deletes today} =1{Deletes in 1 day} other{Deletes in {count} days}}",
   "@deletesInDays": {
     "description": "Countdown until a trashed customer is purged",
@@ -379,13 +203,11 @@
       }
     }
   },
-
   "noTrashedCustomers": "Trash is empty",
   "@noTrashedCustomers": {
     "description": "Empty state for the trash tab"
   },
-
-  "confirmDeleteCustomer": "Delete {name} and all their utang records?",
+  "confirmDeleteCustomer": "Delete {name} and all their utang records? This can't be undone.",
   "@confirmDeleteCustomer": {
     "description": "Delete confirmation",
     "placeholders": {
@@ -394,7 +216,6 @@
       }
     }
   },
-
   "customerDeleted": "{name} deleted",
   "@customerDeleted": {
     "description": "Delete snackbar",
@@ -404,7 +225,6 @@
       }
     }
   },
-
   "outstandingBalanceWarning": "Outstanding balance: {amount}",
   "@outstandingBalanceWarning": {
     "description": "Warning shown in delete dialog when customer still has an outstanding balance",
@@ -414,13 +234,11 @@
       }
     }
   },
-
   "noEntriesYet": "No utang or bayad yet",
   "@noEntriesYet": {
     "description": "Empty ledger state"
   },
-
-  "duplicateNameHint": "You already have a customer named \"{name}\". Consider a different nickname, or add a clue to tell them apart (e.g. \"Kuya Jun\", \"Jun tindera\").",
+  "duplicateNameHint": "You already have a \"{name}\". Add a nickname to tell them apart, like \"Jun Tricycle\".",
   "@duplicateNameHint": {
     "description": "Soft, non-blocking suggestion shown when a new customer name matches an existing one",
     "placeholders": {
@@ -428,5 +246,217 @@
         "type": "String"
       }
     }
-  }
+  },
+  "scan": "Scan",
+  "products": "Products",
+  "addProduct": "Add product",
+  "saveAndScanNext": "Save and scan next",
+  "notInListYet": "Not in your list yet",
+  "priceAboveZero": "Enter a price above zero",
+  "useNumbersOnly": "Use numbers only, like 1000 or 12.50",
+  "nameSaved": "{name} saved",
+  "@nameSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "saveFailed": "Not saved. Try again.",
+  "loadFailed": "Could not load your list",
+  "tryAgain": "Try again",
+  "cameraBlocked": "The camera is blocked",
+  "cameraBlockedHelp": "Allow the camera in phone Settings to scan",
+  "cameraFailed": "The camera did not start",
+  "flashlight": "Flashlight",
+  "close": "Close",
+  "clearSearch": "Clear search",
+  "sort": "Sort",
+  "sortByName": "A-Z",
+  "sortNewest": "Newest",
+  "sortBiggest": "Biggest utang",
+  "noMatchFor": "No match for \"{query}\"",
+  "@noMatchFor": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "scanInstead": "Scan it instead",
+  "scanFirstProduct": "Scan your first product",
+  "addNamed": "Add \"{name}\"",
+  "@addNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "owingCount": "{count} owing",
+  "@owingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "owes": "Owes",
+  "storeOwes": "Store owes",
+  "storeOwesAmount": "Store owes {amount}",
+  "@storeOwesAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "utang": "Utang",
+  "bayad": "Bayad",
+  "utangFor": "Utang: {name}",
+  "@utangFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bayadFrom": "Bayad: {name}",
+  "@bayadFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "paidInFull": "Paid in full {amount}",
+  "@paidInFull": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "balanceAfter": "Balance after: {balance}",
+  "@balanceAfter": {
+    "placeholders": {
+      "balance": {
+        "type": "String"
+      }
+    }
+  },
+  "entryBalance": "Balance {balance}",
+  "@entryBalance": {
+    "placeholders": {
+      "balance": {
+        "type": "String"
+      }
+    }
+  },
+  "saveUtang": "Save utang",
+  "saveBayad": "Save bayad",
+  "utangAdded": "Utang added: {amount}",
+  "@utangAdded": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "bayadAdded": "Bayad added: {amount}",
+  "@bayadAdded": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "editEntry": "Edit entry",
+  "entrySaved": "Entry changed",
+  "entryDeleted": "Entry deleted",
+  "lastEntry": "Last entry {date}",
+  "@lastEntry": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "today": "Today",
+  "customerMovedToTrash": "{name} moved to Trash. Deletes in {days} days.",
+  "@customerMovedToTrash": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "noBarcode": "No barcode",
+  "saveProduct": "Save product",
+  "discardChanges": "Discard what you typed?",
+  "discard": "Discard",
+  "keepEditing": "Keep editing",
+  "openPhoneSettings": "Open phone settings",
+  "sortOldest": "Oldest utang",
+  "owingSince": "Since {date}",
+  "@owingSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "showOlderEntries": "Show older entries ({count})",
+  "@showOlderEntries": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "openNamed": "Open {name}",
+  "@openNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "total": "Total",
+  "addToTotal": "Add to total",
+  "itemCount": "{count, plural, =1{1 item} other{{count} items}}",
+  "@itemCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listAsUtang": "List as utang",
+  "clearTotal": "Clear total",
+  "whoseUtang": "Whose utang?",
+  "addOne": "Add one {name}",
+  "@addOne": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "removeOne": "Remove one {name}",
+  "@removeOne": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "leaveTotal": "Leave and clear the total?",
+  "leave": "Leave",
+  "stay": "Stay",
+  "yourData": "Your data",
+  "savedOnPhone": "Your products and utang are saved on this phone."
 }

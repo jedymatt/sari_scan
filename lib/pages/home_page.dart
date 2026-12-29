@@ -1,11 +1,17 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
+import 'package:sari_scan/components/brand/thumb_bar.dart';
 import 'package:sari_scan/l10n/app_localizations.dart';
-import 'package:sari_scan/db.dart';
 import 'package:sari_scan/pages/camera_page.dart';
 import 'package:sari_scan/pages/mga_utang/mga_utang_page.dart';
-import 'package:sari_scan/pages/product_management/manage_products_page.dart';
-import 'package:sari_scan/pages/settings_page.dart';
+import 'package:sari_scan/pages/product_management/products_page.dart';
 
+enum _HomeTab { products, utang }
+
+/// The app's two sections, with scanning one tap away from both.
+///
+/// Opens on Products rather than Mga Utang so customers' names and debts are
+/// not on show at the counter.
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
@@ -14,219 +20,156 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  int? _productCount;
+  _HomeTab _tab = _HomeTab.products;
 
-  @override
-  void initState() {
-    super.initState();
-    _loadProductCount();
+  /// Both tabs stay alive, so a hidden one must be told to reload.
+  int _refreshToken = 0;
+
+  void _selectTab(_HomeTab tab) {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _tab = tab;
+      _refreshToken++;
+    });
   }
 
-  Future<void> _loadProductCount() async {
-    final products = await queryProducts();
-    if (mounted) {
-      setState(() {
-        _productCount = products.length;
-      });
-    }
-  }
-
-  void _navigateAndRefresh(Widget page) {
-    Navigator.of(context)
-        .push(MaterialPageRoute(builder: (context) => page))
-        .then((_) => _loadProductCount());
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context)!;
-
-    return Scaffold(
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Image.asset(
-                    'assets/icon-transparent.png',
-                    width: 40,
-                    height: 40,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    l10n.appTitle,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (context) => const SettingsPage(),
-                        ),
-                      );
-                    },
-                    icon: const Icon(Icons.settings),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                l10n.greeting,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 24),
-              _ProductCountCard(count: _productCount),
-              const SizedBox(height: 24),
-              _ActionCard(
-                icon: Icons.qr_code_scanner,
-                title: l10n.scanBarcode,
-                subtitle: l10n.lookupProductPrices,
-                onTap: () => _navigateAndRefresh(const CameraPage()),
-              ),
-              const SizedBox(height: 12),
-              _ActionCard(
-                icon: Icons.inventory_2,
-                title: l10n.manageProducts,
-                subtitle: l10n.addEditRemoveProducts,
-                onTap: () => _navigateAndRefresh(const ManageProductsPage()),
-              ),
-              const SizedBox(height: 12),
-              _ActionCard(
-                icon: Icons.receipt_long,
-                title: l10n.mgaUtang,
-                subtitle: l10n.mgaUtangSubtitle,
-                onTap: () => _navigateAndRefresh(const MgaUtangPage()),
-              ),
-            ],
-          ),
-        ),
-      ),
+  Future<void> _scan() async {
+    FocusScope.of(context).unfocus();
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (context) => const CameraPage()),
     );
+    if (mounted) setState(() => _refreshToken++);
   }
-}
-
-class _ProductCountCard extends StatelessWidget {
-  final int? count;
-
-  const _ProductCountCard({required this.count});
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final l10n = AppLocalizations.of(context)!;
-
-    return Card(
-      color: colorScheme.primaryContainer,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Row(
+    return PopScope(
+      canPop: _tab == _HomeTab.products,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _selectTab(_HomeTab.products);
+      },
+      child: Scaffold(
+        body: IndexedStack(
+          index: _tab.index,
           children: [
-            Icon(
-              Icons.inventory,
-              size: 36,
-              color: colorScheme.onPrimaryContainer,
-            ),
-            const SizedBox(width: 16),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.totalProducts,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colorScheme.onPrimaryContainer,
-                  ),
-                ),
-                if (count != null)
-                  Text(
-                    '$count',
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: colorScheme.onPrimaryContainer,
-                    ),
-                  )
-                else
-                  const SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-              ],
-            ),
+            ProductsPage(onScan: _scan, refreshToken: _refreshToken),
+            MgaUtangPage(refreshToken: _refreshToken),
           ],
         ),
+        bottomNavigationBar: _HomeBar(
+          tab: _tab,
+          onSelectTab: _selectTab,
+          onScan: _scan,
+        ),
       ),
     );
   }
 }
 
-class _ActionCard extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback? onTap;
-
-  const _ActionCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    this.onTap,
+class _HomeBar extends StatelessWidget {
+  const _HomeBar({
+    required this.tab,
+    required this.onSelectTab,
+    required this.onScan,
   });
+
+  final _HomeTab tab;
+  final ValueChanged<_HomeTab> onSelectTab;
+  final VoidCallback onScan;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context)!;
 
-    return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    return ThumbBar(
+      color: theme.appBarTheme.backgroundColor ?? theme.colorScheme.primary,
+      child: Row(
+        children: [
+          Expanded(
+            child: _TabButton(
+              icon: Icons.inventory_2_outlined,
+              label: l10n.products,
+              selected: tab == _HomeTab.products,
+              onTap: () => onSelectTab(_HomeTab.products),
+            ),
+          ),
+          const SizedBox(width: 8),
+          FilledButton(
+            onPressed: onScan,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(104, 64),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(CupertinoIcons.barcode_viewfinder, size: 28),
+                Text(l10n.scan),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _TabButton(
+              icon: Icons.receipt_long_outlined,
+              label: l10n.mgaUtang,
+              selected: tab == _HomeTab.utang,
+              onTap: () => onSelectTab(_HomeTab.utang),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TabButton extends StatelessWidget {
+  const _TabButton({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    const color = Colors.white;
+
+    return Semantics(
+      selected: selected,
+      button: true,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 64),
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
             children: [
+              Icon(icon, color: color),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 14,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w400,
+                ),
+              ),
+              const SizedBox(height: 4),
               Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: colorScheme.primaryContainer,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, color: colorScheme.onPrimaryContainer),
+                width: 32,
+                height: 3,
+                color: selected ? color : Colors.transparent,
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    Text(
-                      subtitle,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(Icons.chevron_right, color: colorScheme.onSurfaceVariant),
             ],
           ),
         ),

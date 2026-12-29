@@ -1,12 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:sari_scan/l10n/app_localizations.dart';
+import 'package:sari_scan/components/discard_guard.dart';
+import 'package:sari_scan/core/feedback.dart';
 import 'package:sari_scan/db.dart';
 import 'package:sari_scan/models.dart';
 
+/// Adds or edits a customer. Pops with the customer's id once saved, or with
+/// an existing customer's id if the user chose to open that one.
 class EditCustomerPage extends StatefulWidget {
-  const EditCustomerPage({super.key, this.customer});
+  const EditCustomerPage({super.key, this.customer, this.initialName = ''});
 
   final Customer? customer;
+
+  /// Prefills the name of a new customer.
+  final String initialName;
 
   @override
   State<EditCustomerPage> createState() => _EditCustomerPageState();
@@ -18,35 +25,33 @@ class _EditCustomerPageState extends State<EditCustomerPage> {
   late final TextEditingController _phoneController;
   bool _saving = false;
 
-  /// Names of existing active customers, lowercased and trimmed, used to
-  /// softly warn about duplicates. Excludes this customer when editing.
-  Set<String> _existingNames = {};
-  bool _duplicateName = false;
+  /// Other active customers by lowercased name, to warn about duplicates.
+  Map<String, int> _idByName = const {};
+
+  int? get _duplicateId => _idByName[_nameController.text.trim().toLowerCase()];
 
   bool get _isEditing => widget.customer != null;
 
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController(text: widget.customer?.name ?? '');
+    _nameController = TextEditingController(
+        text: widget.customer?.name ?? widget.initialName);
     _phoneController =
         TextEditingController(text: widget.customer?.phone ?? '');
     _loadExistingNames();
   }
 
   Future<void> _loadExistingNames() async {
-    final names = await activeCustomerNames(excludeId: widget.customer?.id);
+    final customers = await queryCustomers();
     if (!mounted) return;
     setState(() {
-      _existingNames = names.map((n) => n.trim().toLowerCase()).toSet();
+      _idByName = {
+        for (final CustomerWithBalance(:customer) in customers)
+          if (customer.id != widget.customer?.id)
+            customer.name.trim().toLowerCase(): customer.id!,
+      };
     });
-  }
-
-  void _onNameChanged(String value) {
-    final duplicate = _existingNames.contains(value.trim().toLowerCase());
-    if (duplicate != _duplicateName) {
-      setState(() => _duplicateName = duplicate);
-    }
   }
 
   @override
@@ -57,97 +62,98 @@ class _EditCustomerPageState extends State<EditCustomerPage> {
   }
 
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_saving || !_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
 
     final name = _nameController.text.trim();
     final phone = _phoneController.text.trim();
     final phoneValue = phone.isEmpty ? null : phone;
 
-    if (_isEditing) {
-      await updateCustomer(widget.customer!.copyWith(
+    late int id;
+    final saved = await trySave(() async {
+      final customer = widget.customer;
+      if (customer == null) {
+        id = await insertCustomer(Customer(name: name, phone: phoneValue));
+        return;
+      }
+      id = customer.id!;
+      await updateCustomer(customer.copyWith(
         name: name,
         phone: phoneValue,
         clearPhone: phoneValue == null,
       ));
-    } else {
-      await insertCustomer(Customer(name: name, phone: phoneValue));
-    }
+    });
 
     if (!mounted) return;
-    Navigator.of(context).pop(true);
+    if (saved) return Navigator.of(context).pop(id);
+    setState(() => _saving = false);
+    showMessage(context, AppLocalizations.of(context)!.saveFailed);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_isEditing ? l10n.editCustomer : l10n.addCustomer),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Form(
-            key: _formKey,
-            child: Column(
-              children: [
-                TextFormField(
-                  controller: _nameController,
-                  decoration: InputDecoration(
-                    labelText: l10n.customerName,
-                    prefixIcon: const Icon(Icons.person_outline),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
+    return DiscardGuard(
+      fields: [_nameController, _phoneController],
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(_isEditing ? l10n.editCustomer : l10n.addCustomer),
+        ),
+        body: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Form(
+              key: _formKey,
+              child: Column(
+                children: [
+                  TextFormField(
+                    controller: _nameController,
+                    autofocus: !_isEditing,
+                    textCapitalization: TextCapitalization.words,
+                    textInputAction: TextInputAction.next,
+                    decoration: InputDecoration(
+                      labelText: l10n.customerName,
+                      prefixIcon: const Icon(Icons.person_outline),
+                    ),
+                    onChanged: (_) => setState(() {}),
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return l10n.pleaseEnterCustomerName;
+                      }
+                      return null;
+                    },
+                  ),
+                  if (_duplicateId case final id?) ...[
+                    const SizedBox(height: 8),
+                    _DuplicateNameHint(
+                      name: _nameController.text.trim(),
+                      onOpen: _isEditing
+                          ? null
+                          : () => Navigator.of(context).pop(id),
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _phoneController,
+                    keyboardType: TextInputType.phone,
+                    textInputAction: TextInputAction.done,
+                    onFieldSubmitted: (_) => _save(),
+                    decoration: InputDecoration(
+                      labelText: l10n.phoneOptional,
+                      prefixIcon: const Icon(Icons.phone_outlined),
                     ),
                   ),
-                  onChanged: _onNameChanged,
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return l10n.pleaseEnterCustomerName;
-                    }
-                    return null;
-                  },
-                ),
-                if (_duplicateName) ...[
-                  const SizedBox(height: 8),
-                  _DuplicateNameHint(name: _nameController.text.trim()),
                 ],
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _phoneController,
-                  keyboardType: TextInputType.phone,
-                  decoration: InputDecoration(
-                    labelText: l10n.phoneOptional,
-                    prefixIcon: const Icon(Icons.phone_outlined),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 32),
-          FilledButton(
-            onPressed: _saving ? null : _save,
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(48),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
               ),
             ),
-            child: _saving
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                        strokeWidth: 2, color: Colors.white),
-                  )
-                : Text(l10n.saveCustomer),
-          ),
-        ],
+            const SizedBox(height: 32),
+            FilledButton(
+              onPressed: _saving ? null : _save,
+              child: Text(l10n.saveCustomer),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -156,9 +162,12 @@ class _EditCustomerPageState extends State<EditCustomerPage> {
 /// Non-blocking hint shown when the entered name matches an existing customer.
 /// Suggests a distinguishing nickname; it never prevents saving.
 class _DuplicateNameHint extends StatelessWidget {
-  const _DuplicateNameHint({required this.name});
+  const _DuplicateNameHint({required this.name, this.onOpen});
 
   final String name;
+
+  /// Goes to the existing customer instead of adding another.
+  final VoidCallback? onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -169,21 +178,31 @@ class _DuplicateNameHint extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: colorScheme.tertiaryContainer,
+        color: colorScheme.secondaryContainer,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(Icons.info_outline,
-              size: 20, color: colorScheme.onTertiaryContainer),
+              size: 20, color: colorScheme.onSecondaryContainer),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
-              l10n.duplicateNameHint(name),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colorScheme.onTertiaryContainer,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.duplicateNameHint(name),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: colorScheme.onSecondaryContainer,
+                  ),
+                ),
+                if (onOpen != null)
+                  TextButton(
+                    onPressed: onOpen,
+                    child: Text(l10n.openNamed(name)),
+                  ),
+              ],
             ),
           ),
         ],

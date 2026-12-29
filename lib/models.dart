@@ -90,6 +90,33 @@ double balanceOf(Iterable<UtangEntry> entries) {
   return roundToCentavos(total);
 }
 
+/// The balance right after each of [newestFirst], in the same order.
+List<double> runningBalances(List<UtangEntry> newestFirst) {
+  var balance = 0.0;
+  final oldestFirst = <double>[];
+  for (final entry in newestFirst.reversed) {
+    balance = roundToCentavos(balance + balanceOf([entry]));
+    oldestFirst.add(balance);
+  }
+  return oldestFirst.reversed.toList();
+}
+
+/// How many of [newestFirst] make up the current balance: those after the
+/// last time an earlier entry settled it.
+int currentEntryCount(List<UtangEntry> newestFirst) {
+  final balances = runningBalances(newestFirst);
+  final settledAt = balances.indexWhere((balance) => balance <= 0, 1);
+  return balances.length < 2 || settledAt == -1
+      ? newestFirst.length
+      : settledAt;
+}
+
+/// When the debt in [newestFirst] began, or null if nothing is owed.
+DateTime? owingSince(List<UtangEntry> newestFirst) {
+  if (balanceOf(newestFirst) <= 0) return null;
+  return newestFirst[currentEntryCount(newestFirst) - 1].createdAt;
+}
+
 class Customer {
   final int? id;
   final String name;
@@ -147,6 +174,15 @@ class UtangEntry {
 class CustomerWithBalance {
   final Customer customer;
   final double balance;
+  final DateTime? lastEntryAt;
 
-  CustomerWithBalance({required this.customer, required this.balance});
+  /// When the current debt began. Null when nothing is owed.
+  final DateTime? owingSince;
+
+  CustomerWithBalance({
+    required this.customer,
+    required this.balance,
+    this.lastEntryAt,
+    this.owingSince,
+  });
 }

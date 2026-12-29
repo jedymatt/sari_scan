@@ -7,12 +7,14 @@ import 'package:sari_scan/db.dart';
 import 'package:sari_scan/main.dart';
 
 /// The value the Language radios render their selection from.
-Locale? localeGroupValue(WidgetTester tester) =>
-    tester.widget<RadioGroup<Locale?>>(find.byType(RadioGroup<Locale?>)).groupValue;
+Locale? localeGroupValue(WidgetTester tester) => tester
+    .widget<RadioGroup<Locale?>>(find.byType(RadioGroup<Locale?>))
+    .groupValue;
 
 /// The value the Appearance radios render their selection from.
-ThemeMode? themeGroupValue(WidgetTester tester) =>
-    tester.widget<RadioGroup<ThemeMode>>(find.byType(RadioGroup<ThemeMode>)).groupValue;
+ThemeMode? themeGroupValue(WidgetTester tester) => tester
+    .widget<RadioGroup<ThemeMode>>(find.byType(RadioGroup<ThemeMode>))
+    .groupValue;
 
 Future<void> openSettings(WidgetTester tester) async {
   await tester.pumpWidget(const MyApp());
