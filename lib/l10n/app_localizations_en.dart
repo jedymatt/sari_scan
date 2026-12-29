@@ -214,6 +214,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get priceAboveZero => 'Enter a price above zero';
 
   @override
+  String get backToTop => 'Back to top';
+
+  @override
   String amountTooLarge(String max) {
     return 'Enter $max or less';
   }

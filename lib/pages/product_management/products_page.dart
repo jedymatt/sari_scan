@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sari_scan/components/back_to_top_button.dart';
 import 'package:sari_scan/components/brand/empty_state.dart';
 import 'package:sari_scan/components/brand/price_tag.dart';
 import 'package:sari_scan/components/brand/record_row.dart';
@@ -27,6 +28,7 @@ class ProductsPage extends StatefulWidget {
 
 class _ProductsPageState extends State<ProductsPage> {
   final _searchController = TextEditingController();
+  final _scrollController = ScrollController();
   List<Product>? _products;
   bool _loadFailed = false;
   _ProductSort _sort = _ProductSort.name;
@@ -34,7 +36,7 @@ class _ProductsPageState extends State<ProductsPage> {
   @override
   void initState() {
     super.initState();
-    _searchController.addListener(() => setState(() {}));
+    _searchController.addListener(_showFromTop);
     _load();
   }
 
@@ -47,7 +49,14 @@ class _ProductsPageState extends State<ProductsPage> {
   @override
   void dispose() {
     _searchController.dispose();
+    _scrollController.dispose();
     super.dispose();
+  }
+
+  /// Rebuilds after a new search or sort, whose best matches come first.
+  void _showFromTop() {
+    if (_scrollController.hasClients) _scrollController.jumpTo(0);
+    setState(() {});
   }
 
   Future<void> _load() async {
@@ -118,6 +127,9 @@ class _ProductsPageState extends State<ProductsPage> {
         ),
       ),
       body: _buildBody(l10n),
+      // Centered, so it never covers a row's amount or button.
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+      floatingActionButton: BackToTopButton(controller: _scrollController),
     );
   }
 
@@ -157,13 +169,23 @@ class _ProductsPageState extends State<ProductsPage> {
       );
     }
 
+    return Column(
+      children: [
+        _buildListHeader(l10n, visible.length),
+        const Divider(height: 1),
+        Expanded(child: _buildList(l10n, visible)),
+      ],
+    );
+  }
+
+  Widget _buildList(AppLocalizations l10n, List<Product> products) {
     return ListView.builder(
+      controller: _scrollController,
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: const EdgeInsets.only(top: 16, bottom: 24),
-      itemCount: visible.length + 1,
+      padding: const EdgeInsets.only(bottom: 24),
+      itemCount: products.length,
       itemBuilder: (context, index) {
-        if (index == 0) return _buildListHeader(l10n, visible.length);
-        final product = visible[index - 1];
+        final product = products[index];
         return RecordRow(
           title: product.name,
           subtitle: product.barcode.isEmpty ? l10n.noBarcode : product.barcode,
@@ -176,7 +198,7 @@ class _ProductsPageState extends State<ProductsPage> {
 
   Widget _buildListHeader(AppLocalizations l10n, int count) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
       child: Row(
         children: [
           Expanded(child: Text(l10n.productCount(count))),
@@ -187,7 +209,10 @@ class _ProductsPageState extends State<ProductsPage> {
                 _ProductSort.name: l10n.sortByName,
                 _ProductSort.newest: l10n.sortNewest,
               },
-              onChanged: (sort) => setState(() => _sort = sort),
+              onChanged: (sort) {
+                _sort = sort;
+                _showFromTop();
+              },
             ),
           ),
         ],

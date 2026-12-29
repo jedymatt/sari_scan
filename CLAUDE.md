@@ -117,6 +117,7 @@ The database runs in a background isolate so that large queries do not freeze th
   - `pick_customer_sheet.dart` — Asks whose utang a running total is
   - `trash_page.dart` — Trashed customers
 - `lib/components/` — Reusable UI components
+  - `back_to_top_button.dart` — Shown on Products and Mga Utang once more than a screen has been scrolled past
   - `brand/` — `RecordRow` (every list row), `ThumbBar`, `PriceTag`, `ScanBrackets`, `EmptyState`
 
 ### Mga Utang (customer credit ledger)

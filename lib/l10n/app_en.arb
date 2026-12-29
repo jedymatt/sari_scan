@@ -253,6 +253,7 @@
   "saveAndScanNext": "Save and scan next",
   "notInListYet": "Not in your list yet",
   "priceAboveZero": "Enter a price above zero",
+  "backToTop": "Back to top",
   "amountTooLarge": "Enter {max} or less",
   "@amountTooLarge": {
     "description": "Error when a price, debt or payment is too large",
