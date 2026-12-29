@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 enum _Crimp { bothInside, bottomOverhang, topOverhang }
 
-/// The zigzag seal of a snack pack, as a shape for cards and bars.
+/// The soft zigzag seal of a snack pack, as a shape for cards and bars.
 ///
 /// The overhang variants draw their teeth outside the bounds, so a bar gets
 /// the edge without losing any of its height.
@@ -18,8 +18,12 @@ class CrimpedBorder extends ShapeBorder {
   /// For bottom bars: teeth rising above, a straight bottom.
   const CrimpedBorder.topOverhang() : _crimp = _Crimp.topOverhang;
 
-  static const depth = 7.0;
-  static const _toothWidth = 16.0;
+  // Same proportions as the crimped ends of the app icon.
+  static const depth = 6.0;
+  static const _toothWidth = 24.0;
+
+  /// How much of each side is rounded off: 0 is a sharp zigzag, 0.5 a wave.
+  static const _softness = 0.32;
 
   final _Crimp _crimp;
 
@@ -49,29 +53,50 @@ class CrimpedBorder extends ShapeBorder {
     return path..close();
   }
 
-  static int _toothCount(Rect rect) =>
-      math.max(1, (rect.width / _toothWidth).round());
-
   /// Starts [path] at the left and runs right.
   static void _addTopTeeth(Path path, Rect rect, {required double valley}) {
-    final width = rect.width / _toothCount(rect);
     path.moveTo(rect.left, valley);
-    for (var x = 0; x < _toothCount(rect); x++) {
-      path
-        ..lineTo(rect.left + (x + 0.5) * width, valley - depth)
-        ..lineTo(rect.left + (x + 1) * width, valley);
-    }
+    _addTeeth(
+      path,
+      from: Offset(rect.left, valley),
+      to: Offset(rect.right, valley),
+      tipOffset: -depth,
+    );
   }
 
   /// Continues [path] from the right and runs left.
   static void _addBottomTeeth(Path path, Rect rect, {required double valley}) {
-    final width = rect.width / _toothCount(rect);
     path.lineTo(rect.right, valley);
-    for (var x = 0; x < _toothCount(rect); x++) {
+    _addTeeth(
+      path,
+      from: Offset(rect.right, valley),
+      to: Offset(rect.left, valley),
+      tipOffset: depth,
+    );
+  }
+
+  static void _addTeeth(
+    Path path, {
+    required Offset from,
+    required Offset to,
+    required double tipOffset,
+  }) {
+    final toothCount =
+        math.max(1, ((to.dx - from.dx).abs() / _toothWidth).round());
+    final lastIndex = toothCount * 2;
+    Offset pointAt(int index) =>
+        Offset.lerp(from, to, index / lastIndex)! +
+        Offset(0, index.isOdd ? tipOffset : 0);
+
+    for (var index = 1; index < lastIndex; index++) {
+      final corner = pointAt(index);
+      final curveStart = Offset.lerp(corner, pointAt(index - 1), _softness)!;
+      final curveEnd = Offset.lerp(corner, pointAt(index + 1), _softness)!;
       path
-        ..lineTo(rect.right - (x + 0.5) * width, valley + depth)
-        ..lineTo(rect.right - (x + 1) * width, valley);
+        ..lineTo(curveStart.dx, curveStart.dy)
+        ..quadraticBezierTo(corner.dx, corner.dy, curveEnd.dx, curveEnd.dy);
     }
+    path.lineTo(to.dx, to.dy);
   }
 
   @override

@@ -1,109 +1,106 @@
 import 'package:flutter/material.dart';
 import 'package:sari_scan/core/crimped_border.dart';
 
-/// The Sari Scan look, taken from the app icon: a teal snack pack with crimped
-/// edges. Mango is the accent, used for prices and the main action.
+/// The Sari Scan look, taken from the app icon: a coffee brown snack pack with
+/// crimped edges. Gold is the accent, used for prices and the main action.
 ///
 /// Pages read colors from [ColorScheme] roles:
-/// - `tertiaryContainer`: mango, for prices and the main action
-/// - `primary`: teal, for payments (bayad) and settled balances
-/// - `error`: chili red, for debts (utang) and deleting
+/// - `tertiaryContainer`: gold, for prices and the main action
+/// - `primary`: coffee brown, for the brand and plain controls
+/// - `secondary`: blue, for payments (bayad) and settled balances
+/// - `error`: brick red, for debts (utang) and deleting
+///
+/// `secondaryContainer` is a neutral tan, not a blue.
 abstract final class BrandTheme {
   static const controlRadius = BorderRadius.all(Radius.circular(12));
   static const cardRadius = BorderRadius.all(Radius.circular(16));
 
   static final ThemeData light = _build(
     _lightScheme,
-    header: const Color(0xFF0B7A77),
+    header: const Color(0xFF5A3020),
   );
 
   static final ThemeData dark = _build(
     _darkScheme,
-    header: const Color(0xFF0A4644),
+    header: const Color(0xFF3F2519),
   );
 
-  /// Header behind the balance of a customer who still owes.
-  static Color debtHeader(ColorScheme scheme) =>
-      scheme.brightness == Brightness.light
-          ? scheme.error
-          : scheme.errorContainer;
-
   /// Fill for buttons that record a payment (bayad).
-  static ButtonStyle tealButton(ColorScheme scheme) => FilledButton.styleFrom(
-        backgroundColor: scheme.primary,
-        foregroundColor: scheme.onPrimary,
+  static ButtonStyle bayadButton(ColorScheme scheme) => FilledButton.styleFrom(
+        backgroundColor: scheme.secondary,
+        foregroundColor: scheme.onSecondary,
       );
 
   /// Fill for buttons that record a debt (utang) or delete for good.
-  static ButtonStyle chiliButton(ColorScheme scheme) => FilledButton.styleFrom(
+  static ButtonStyle utangButton(ColorScheme scheme) => FilledButton.styleFrom(
         backgroundColor: scheme.error,
         foregroundColor: scheme.onError,
       );
 
   static const _lightScheme = ColorScheme(
     brightness: Brightness.light,
-    primary: Color(0xFF0B7A77),
-    onPrimary: Colors.white,
-    primaryContainer: Color(0xFFCBEAE7),
-    onPrimaryContainer: Color(0xFF053F3D),
-    secondary: Color(0xFF3F6462),
+    primary: Color(0xFF6E3D26),
+    onPrimary: Color(0xFFFFF6E8),
+    primaryContainer: Color(0xFFF3DFCB),
+    onPrimaryContainer: Color(0xFF3B1D10),
+    secondary: Color(0xFF33617F),
     onSecondary: Colors.white,
-    secondaryContainer: Color(0xFFDAE9E7),
-    onSecondaryContainer: Color(0xFF1B3A39),
-    tertiary: Color(0xFF835500),
-    onTertiary: Colors.white,
-    tertiaryContainer: Color(0xFFFFC845),
-    onTertiaryContainer: Color(0xFF3A2600),
-    error: Color(0xFFB8321A),
+    secondaryContainer: Color(0xFFF1E2CC),
+    onSecondaryContainer: Color(0xFF4A2C18),
+    tertiary: Color(0xFFBF7A26),
+    onTertiary: Color(0xFF2E1A10),
+    tertiaryContainer: Color(0xFFF3B95F),
+    onTertiaryContainer: Color(0xFF2E1A10),
+    error: Color(0xFFA63A28),
     onError: Colors.white,
-    errorContainer: Color(0xFFFFDAD2),
-    onErrorContainer: Color(0xFF5E1407),
-    surface: Color(0xFFF3F8F7),
-    onSurface: Color(0xFF132221),
-    onSurfaceVariant: Color(0xFF4A5E5C),
+    errorContainer: Color(0xFFFBE6DC),
+    onErrorContainer: Color(0xFF6A1F12),
+    surface: Color(0xFFFFFAF2),
+    onSurface: Color(0xFF2E1A10),
+    onSurfaceVariant: Color(0xFF6B5546),
     surfaceContainerLowest: Colors.white,
     surfaceContainerLow: Colors.white,
-    surfaceContainer: Color(0xFFECF3F2),
-    surfaceContainerHigh: Color(0xFFE6EFED),
-    surfaceContainerHighest: Color(0xFFDFEAE8),
-    outline: Color(0xFF6E8280),
-    outlineVariant: Color(0xFFCBD9D7),
-    inverseSurface: Color(0xFF1D3533),
-    onInverseSurface: Color(0xFFEAF4F2),
-    inversePrimary: Color(0xFFFFC845),
+    surfaceContainer: Color(0xFFF8EFE2),
+    surfaceContainerHigh: Color(0xFFF4E9D9),
+    surfaceContainerHighest: Color(0xFFEFE1CE),
+    outline: Color(0xFF927B69),
+    outlineVariant: Color(0xFFE2D3C1),
+    inverseSurface: Color(0xFF3D2418),
+    onInverseSurface: Color(0xFFFBF0E2),
+    inversePrimary: Color(0xFFF3B95F),
   );
 
   static const _darkScheme = ColorScheme(
     brightness: Brightness.dark,
-    primary: Color(0xFF6FD3CD),
-    onPrimary: Color(0xFF003735),
-    primaryContainer: Color(0xFF0F504D),
-    onPrimaryContainer: Color(0xFFC3F0EC),
-    secondary: Color(0xFFA9CBC8),
-    onSecondary: Color(0xFF123533),
-    secondaryContainer: Color(0xFF294B49),
-    onSecondaryContainer: Color(0xFFCFE6E4),
-    tertiary: Color(0xFFFFC845),
-    onTertiary: Color(0xFF3A2600),
-    tertiaryContainer: Color(0xFFF2B830),
-    onTertiaryContainer: Color(0xFF332100),
-    error: Color(0xFFFFB4A3),
-    onError: Color(0xFF5E1407),
-    errorContainer: Color(0xFF7D2512),
-    onErrorContainer: Color(0xFFFFDAD2),
-    surface: Color(0xFF0B1716),
-    onSurface: Color(0xFFDDE8E6),
-    onSurfaceVariant: Color(0xFFA9BCBA),
-    surfaceContainerLowest: Color(0xFF071110),
-    surfaceContainerLow: Color(0xFF132422),
-    surfaceContainer: Color(0xFF172A28),
-    surfaceContainerHigh: Color(0xFF1D3230),
-    surfaceContainerHighest: Color(0xFF263D3B),
-    outline: Color(0xFF7F9593),
-    outlineVariant: Color(0xFF2F4644),
-    inverseSurface: Color(0xFFDDE8E6),
-    onInverseSurface: Color(0xFF132221),
-    inversePrimary: Color(0xFF075D5A),
+    primary: Color(0xFFE3BC9A),
+    onPrimary: Color(0xFF3B1D10),
+    primaryContainer: Color(0xFF5A3522),
+    onPrimaryContainer: Color(0xFFF7DFCB),
+    secondary: Color(0xFF9CC4DE),
+    onSecondary: Color(0xFF0F2F43),
+    secondaryContainer: Color(0xFF46352A),
+    onSecondaryContainer: Color(0xFFF0DECB),
+    tertiary: Color(0xFFE9B35C),
+    onTertiary: Color(0xFF2E1A10),
+    tertiaryContainer: Color(0xFFE3AC52),
+    onTertiaryContainer: Color(0xFF2B190C),
+    error: Color(0xFFF0A793),
+    onError: Color(0xFF4F150A),
+    errorContainer: Color(0xFF4A2A20),
+    onErrorContainer: Color(0xFFFBDDD2),
+    surface: Color(0xFF1A1411),
+    onSurface: Color(0xFFF2E6DA),
+    onSurfaceVariant: Color(0xFFC7B3A3),
+    surfaceContainerLowest: Color(0xFF130E0B),
+    surfaceContainerLow: Color(0xFF261D18),
+    surfaceContainer: Color(0xFF2B211B),
+    surfaceContainerHigh: Color(0xFF342821),
+    surfaceContainerHighest: Color(0xFF3E3028),
+    outline: Color(0xFF9A8474),
+    outlineVariant: Color(0xFF4A3A30),
+    inverseSurface: Color(0xFFF2E6DA),
+    onInverseSurface: Color(0xFF2E1A10),
+    inversePrimary: Color(0xFF8A4B1F),
   );
 
   static const _pressedOpacity = 0.12;
@@ -164,10 +161,10 @@ abstract final class BrandTheme {
           borderRadius: controlRadius,
           borderSide: BorderSide(color: scheme.outline),
         ),
-        // Mango shows on both the page and the teal header; teal would not.
+        // Dark gold shows on both the page and the brown header.
         focusedBorder: OutlineInputBorder(
           borderRadius: controlRadius,
-          borderSide: BorderSide(color: scheme.tertiaryContainer, width: 3),
+          borderSide: BorderSide(color: scheme.tertiary, width: 3),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(

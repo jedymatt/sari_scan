@@ -263,7 +263,7 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
                   ),
                   Positioned.fromRect(
                     rect: scanWindow.deflate(24),
-                    // The dark edge keeps mango visible on white packaging.
+                    // The dark edge keeps gold visible on white packaging.
                     child: IgnorePointer(
                       child: ScanBrackets(
                         color: Colors.black54,

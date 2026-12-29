@@ -220,8 +220,8 @@ class _AddEntryFormState extends State<AddEntryForm> {
             FilledButton(
               onPressed: _saving ? null : _submit,
               style: _isDebt
-                  ? BrandTheme.chiliButton(colorScheme)
-                  : BrandTheme.tealButton(colorScheme),
+                  ? BrandTheme.utangButton(colorScheme)
+                  : BrandTheme.bayadButton(colorScheme),
               child: ListenableBuilder(
                 listenable: _amountController,
                 builder: (context, _) => Text(_saveLabel(l10n)),

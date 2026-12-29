@@ -4,7 +4,6 @@ import 'package:sari_scan/components/brand/thumb_bar.dart';
 import 'package:sari_scan/components/form_sheet.dart';
 import 'package:sari_scan/components/balance_text.dart';
 import 'package:sari_scan/core/brand_theme.dart';
-import 'package:sari_scan/core/crimped_border.dart';
 import 'package:sari_scan/core/currency.dart';
 import 'package:sari_scan/core/date_format.dart';
 import 'package:sari_scan/core/feedback.dart';
@@ -15,7 +14,7 @@ import 'package:sari_scan/models.dart';
 import 'package:sari_scan/pages/mga_utang/add_entry_sheet.dart';
 import 'package:sari_scan/pages/mga_utang/edit_customer_page.dart';
 
-const _headerColorDuration = Duration(milliseconds: 450);
+const _balanceColorDuration = Duration(milliseconds: 450);
 
 enum _MenuAction { edit, trash, deletePermanently }
 
@@ -171,7 +170,7 @@ class _CustomerLedgerPageState extends State<CustomerLedgerPage> {
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            style: BrandTheme.chiliButton(Theme.of(context).colorScheme),
+            style: BrandTheme.utangButton(Theme.of(context).colorScheme),
             child: Text(l10n.delete),
           ),
         ],
@@ -199,37 +198,15 @@ class _CustomerLedgerPageState extends State<CustomerLedgerPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
     final customer = _customer;
-    final balanceColor = _balance > 0
-        ? BrandTheme.debtHeader(theme.colorScheme)
-        : theme.appBarTheme.backgroundColor ?? theme.colorScheme.primary;
 
-    return TweenAnimationBuilder<Color?>(
-      // A new key once loaded, so opening the page does not animate.
-      key: ValueKey(customer == null),
-      tween: ColorTween(end: balanceColor),
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : _headerColorDuration,
-      builder: (context, headerColor, _) =>
-          _buildPage(l10n, customer, headerColor!),
-    );
-  }
-
-  Widget _buildPage(
-      AppLocalizations l10n, Customer? customer, Color headerColor) {
     return PopScope(
       // An undo for this page's entries would leave the list page stale.
       onPopInvokedWithResult: (_, __) =>
           ScaffoldMessenger.of(context).hideCurrentSnackBar(),
       child: Scaffold(
         appBar: AppBar(
-          backgroundColor: headerColor,
-          foregroundColor: Colors.white,
-          // The color carries on into _BalanceHeader, which has the crimp.
-          shape: const Border(),
           title: Text(customer?.name ?? ''),
           actions: [
             if (customer != null)
@@ -255,7 +232,7 @@ class _CustomerLedgerPageState extends State<CustomerLedgerPage> {
               ),
           ],
         ),
-        body: _buildBody(l10n, headerColor),
+        body: _buildBody(l10n),
         bottomNavigationBar:
             customer == null ? null : _buildActions(l10n, customer),
       ),
@@ -281,7 +258,7 @@ class _CustomerLedgerPageState extends State<CustomerLedgerPage> {
                 Expanded(
                   child: FilledButton.icon(
                     onPressed: () => _addEntry(UtangType.debt),
-                    style: BrandTheme.chiliButton(colorScheme),
+                    style: BrandTheme.utangButton(colorScheme),
                     icon: const Icon(Icons.add),
                     label: Text(l10n.utang),
                   ),
@@ -290,7 +267,7 @@ class _CustomerLedgerPageState extends State<CustomerLedgerPage> {
                 Expanded(
                   child: FilledButton.icon(
                     onPressed: () => _addEntry(UtangType.payment),
-                    style: BrandTheme.tealButton(colorScheme),
+                    style: BrandTheme.bayadButton(colorScheme),
                     icon: const Icon(Icons.payments_outlined),
                     label: Text(l10n.bayad),
                   ),
@@ -300,7 +277,7 @@ class _CustomerLedgerPageState extends State<CustomerLedgerPage> {
     );
   }
 
-  Widget _buildBody(AppLocalizations l10n, Color headerColor) {
+  Widget _buildBody(AppLocalizations l10n) {
     if (_loadFailed) {
       return EmptyState(
         icon: Icons.error_outline,
@@ -317,12 +294,7 @@ class _CustomerLedgerPageState extends State<CustomerLedgerPage> {
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
       children: [
-        _BalanceHeader(
-          color: headerColor,
-          balance: _balance,
-          phone: customer.phone,
-        ),
-        const SizedBox(height: 24),
+        _BalanceCard(balance: _balance, phone: customer.phone),
         if (customer.isTrashed)
           _TrashNotice(
             text: l10n.deletesInDays(
@@ -371,47 +343,49 @@ class _CustomerLedgerPageState extends State<CustomerLedgerPage> {
   }
 }
 
-class _BalanceHeader extends StatelessWidget {
-  const _BalanceHeader({
-    required this.color,
-    required this.balance,
-    required this.phone,
-  });
+class _BalanceCard extends StatelessWidget {
+  const _BalanceCard({required this.balance, required this.phone});
 
-  final Color color;
   final double balance;
   final String? phone;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final l10n = AppLocalizations.of(context)!;
-    const foreground = Colors.white;
-    final textStyle = theme.textTheme.bodyLarge?.copyWith(color: foreground);
+    final isOwing = balance > 0;
 
-    return Material(
-      color: color,
-      shape: const CrimpedBorder.bottomOverhang(),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (balance > 0) Text(l10n.owes, style: textStyle),
-            if (balance < 0) Text(l10n.storeOwes, style: textStyle),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                balance == 0 ? l10n.settled : phpFormat.format(balance.abs()),
-                style: theme.textTheme.displayMedium?.copyWith(
-                  color: foreground,
-                  fontWeight: FontWeight.w900,
-                ),
+    return AnimatedContainer(
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : _balanceColorDuration,
+      margin: const EdgeInsets.fromLTRB(16, 24, 16, 16),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: isOwing
+            ? colorScheme.errorContainer
+            : colorScheme.surfaceContainerHigh,
+        borderRadius: BrandTheme.cardRadius,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (isOwing) Text(l10n.owes, style: theme.textTheme.bodyLarge),
+          if (balance < 0)
+            Text(l10n.storeOwes, style: theme.textTheme.bodyLarge),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              balance == 0 ? l10n.settled : phpFormat.format(balance.abs()),
+              style: theme.textTheme.displayMedium?.copyWith(
+                color: isOwing ? colorScheme.error : colorScheme.secondary,
+                fontWeight: FontWeight.w900,
               ),
             ),
-            if (phone != null) Text(phone!, style: textStyle),
-          ],
-        ),
+          ),
+          if (phone != null) Text(phone!, style: theme.textTheme.bodyLarge),
+        ],
       ),
     );
   }
@@ -482,7 +456,7 @@ class _EntryRow extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final l10n = AppLocalizations.of(context)!;
     final isDebt = entry.type == UtangType.debt;
-    final color = isDebt ? colorScheme.error : colorScheme.primary;
+    final color = isDebt ? colorScheme.error : colorScheme.secondary;
     final time = entryTimeFormat(Localizations.localeOf(context))
         .format(entry.createdAt!);
     final sign = isDebt ? '+' : '-';

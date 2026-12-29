@@ -9,7 +9,7 @@ String describeBalance(AppLocalizations l10n, double balance) {
   return l10n.settled;
 }
 
-/// A customer's balance in a list: chili when they owe, teal otherwise.
+/// A customer's balance in a list: red when they owe, blue otherwise.
 class BalanceText extends StatelessWidget {
   const BalanceText(this.balance, {super.key});
 
@@ -24,7 +24,7 @@ class BalanceText extends StatelessWidget {
       describeBalance(AppLocalizations.of(context)!, balance),
       style: theme.textTheme.titleMedium?.copyWith(
         fontSize: 18,
-        color: balance > 0 ? colorScheme.error : colorScheme.primary,
+        color: balance > 0 ? colorScheme.error : colorScheme.secondary,
       ),
     );
   }

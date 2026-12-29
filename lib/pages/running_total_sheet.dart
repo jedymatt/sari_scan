@@ -51,7 +51,7 @@ class RunningTotalView extends StatelessWidget {
           const SizedBox(height: 16),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            style: BrandTheme.chiliButton(theme.colorScheme),
+            style: BrandTheme.utangButton(theme.colorScheme),
             child: Text(l10n.listAsUtang),
           ),
           const SizedBox(height: 8),

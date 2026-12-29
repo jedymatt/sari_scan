@@ -5,7 +5,6 @@ import 'package:sari_scan/components/brand/record_row.dart';
 import 'package:sari_scan/components/search_field.dart';
 import 'package:sari_scan/components/settings_button.dart';
 import 'package:sari_scan/components/sort_button.dart';
-import 'package:sari_scan/core/brand_theme.dart';
 import 'package:sari_scan/core/currency.dart';
 import 'package:sari_scan/core/date_format.dart';
 import 'package:sari_scan/core/feedback.dart';
@@ -240,7 +239,7 @@ class _MgaUtangPageState extends State<MgaUtangPage> {
               style: theme.textTheme.displaySmall?.copyWith(
                 color: _total > 0
                     ? theme.colorScheme.error
-                    : theme.colorScheme.primary,
+                    : theme.colorScheme.secondary,
               ),
             ),
           ),
@@ -288,10 +287,9 @@ class _MgaUtangPageState extends State<MgaUtangPage> {
       title: item.customer.name,
       subtitle: _describeActivity(l10n, item),
       amount: BalanceText(item.balance),
-      action: IconButton.filled(
+      action: IconButton.filledTonal(
         tooltip: l10n.utangFor(item.customer.name),
         onPressed: () => _addUtang(item),
-        style: BrandTheme.chiliButton(Theme.of(context).colorScheme),
         icon: const Icon(Icons.add),
       ),
       onTap: () => _openLedger(item.customer.id!),

@@ -131,10 +131,12 @@ Theme mode (system/light/dark) and locale (English/Cebuano) are held in `MyApp` 
 Cebuano has no Flutter-bundled Material or Cupertino localizations, so `main.dart` registers `_CebuanoMaterialLocalizationsDelegate` and `_CebuanoCupertinoLocalizationsDelegate` that fall back to English. `lib/core/date_format.dart` does the same for `intl` date patterns — it checks `DateFormat.localeExists` and falls back rather than throwing.
 
 ### Brand and styling
-The look comes from the app icon: a teal snack pack with crimped edges, plus a mango accent.
+The look comes from snack packs: coffee brown, soft crimped edges and a gold accent.
+
+The app icon is a snack pack whose barcode is also a shop window (wide bar) and door (long bar). Edit the SVGs in `assets/`, export each to the PNG beside it (`icon.png` at 512px, the others at 1024px), then run `dart run flutter_launcher_icons`. Copy shape or color changes to `res/drawable/splash_logo.xml` too. The launcher background is white because Android shows black behind a transparent icon.
 
 - Style shared components in `BrandTheme`, not per page. Pages should not set their own corner radius, button size, or input border.
-- Read colors from `ColorScheme` roles: `tertiaryContainer` is mango for prices and the main action, `primary` is teal for payment (bayad) and settled, `error` is chili red for debt (utang) or delete.
+- Read colors from `ColorScheme` roles: `tertiaryContainer` is gold for prices and the main action, `primary` is coffee brown for the brand and plain controls, `secondary` is blue for payment (bayad) and settled, `error` is brick red for debt (utang) or delete.
 - Crimped edges belong on headers, bottom bars and the scan result card, not on rows, forms or sheets.
 - Reversible actions happen at once and offer Undo. Only permanent customer deletion asks first.
 - A failed save keeps the form open with what was typed. Forms use `DiscardGuard`, and sheets cannot be dragged closed because that would skip it.
