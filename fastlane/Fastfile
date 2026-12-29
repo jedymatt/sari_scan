@@ -20,7 +20,7 @@ platform :android do
     upload_draft_release(validate_only: false)
   end
 
-  desc "Upload the store images and send them for review at once; pass validate_only:true to only check them"
+  desc "Upload the store text and images and send them for review at once; pass validate_only:true to only check them"
   lane :listing do |options|
     upload_to_play_store(
       # Tells fastlane which release to look up once there is a draft beside
@@ -28,7 +28,6 @@ platform :android do
       version_code: read_build_number,
       skip_upload_aab: true,
       skip_upload_apk: true,
-      skip_upload_metadata: true,
       skip_upload_changelogs: true,
       sync_image_upload: true,
       validate_only: options[:validate_only] || false

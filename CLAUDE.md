@@ -60,7 +60,7 @@ Both `key.properties` and the keystore it names are gitignored, so **a fresh clo
 
 - `fastlane check` — build the bundle and validate it with Google Play, changing nothing
 - `fastlane draft` — build and upload the bundle and release notes as a draft production release
-- `fastlane listing validate_only:true` — validate the icon, feature graphic and screenshots, changing nothing
+- `fastlane listing validate_only:true` — validate the store text, icon, feature graphic and screenshots, changing nothing
 - `fastlane listing` — upload them and **send them for review at once**. Google rejects holding them back, so they go live once approved unless Managed publishing is on in the Play Console
 
 A draft reaches nobody until it is released in the Play Console. Release notes are in `fastlane/metadata/android/en-GB/changelogs/<build number>.txt`, 500 characters at most; add one for every build number.
