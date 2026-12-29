@@ -436,7 +436,8 @@
     }
   },
   "total": "Total",
-  "addToTotal": "Add to total",
+  "howMany": "How many?",
+  "done": "Done",
   "itemCount": "{count, plural, =1{1 item} other{{count} items}}",
   "@itemCount": {
     "placeholders": {

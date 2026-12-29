@@ -767,11 +767,17 @@ abstract class AppLocalizations {
   /// **'Total'**
   String get total;
 
-  /// No description provided for @addToTotal.
+  /// No description provided for @howMany.
   ///
   /// In en, this message translates to:
-  /// **'Add to total'**
-  String get addToTotal;
+  /// **'How many?'**
+  String get howMany;
+
+  /// No description provided for @done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get done;
 
   /// No description provided for @itemCount.
   ///

@@ -7,7 +7,7 @@ import 'package:sari_scan/components/change_highlight.dart';
 import 'package:sari_scan/components/changing_figure.dart';
 import 'package:sari_scan/components/delayed_spinner.dart';
 import 'package:sari_scan/components/product_detail_overlay_content.dart';
-import 'package:sari_scan/components/running_total_button.dart';
+import 'package:sari_scan/components/running_total_bar.dart';
 import 'package:sari_scan/core/brand_theme.dart';
 import 'package:sari_scan/core/running_total.dart';
 import 'package:sari_scan/database.dart' show AppDatabase;
@@ -42,22 +42,30 @@ void main() {
     final kopiko = Product(id: 1, name: 'Kopiko', price: 16, barcode: '1');
     late RunningTotal total;
     late int editCount;
+    late int openCount;
 
     Future<void> openCard(WidgetTester tester) async {
       total = RunningTotal()..updateProducts([kopiko]);
       editCount = 0;
+      openCount = 0;
       await tester.pumpWidget(_wrap(Scaffold(
         body: Column(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            RunningTotalButton(total: total, onTap: () {}),
-            ProductDetailOverlayContent(
-              productName: kopiko.name,
-              price: kopiko.price,
-              onAdd: () => total.addOne(kopiko),
-              onEdit: () => editCount++,
-              onClose: () {},
+            ListenableBuilder(
+              listenable: total,
+              builder: (context, _) => ProductDetailOverlayContent(
+                productName: kopiko.name,
+                price: kopiko.price,
+                count: total.countOf(kopiko),
+                onAdd: () => total.addOne(kopiko),
+                onRemove: () => total.removeOne(kopiko),
+                onTypeCount: () {},
+                onEdit: () => editCount++,
+                onClose: () {},
+              ),
             ),
+            RunningTotalBar(total: total, onTap: () => openCount++),
           ],
         ),
       )));
@@ -66,7 +74,7 @@ void main() {
     testWidgets('a quick second tap adds again instead of opening the editor',
         (tester) async {
       await openCard(tester);
-      final addButton = tester.getCenter(find.text('Add to total'));
+      final addButton = tester.getCenter(find.byIcon(Icons.add));
       await tester.tapAt(addButton);
       await tester.pump(const Duration(milliseconds: 50));
       await tester.tapAt(addButton);
@@ -77,12 +85,20 @@ void main() {
       expect(find.text('₱32.00'), findsOneWidget);
     });
 
-    testWidgets('cannot be tapped or read out while empty', (tester) async {
-      final semantics = tester.ensureSemantics();
+    testWidgets('keeps its place, and only opens once it has items',
+        (tester) async {
       await openCard(tester);
-      expect(find.byType(RunningTotalButton).hitTestable(), findsNothing);
-      expect(find.semantics.byLabel(RegExp('0 items')), findsNothing);
-      semantics.dispose();
+      final before = tester.getRect(find.byType(RunningTotalBar));
+      expect(find.text('₱0.00'), findsOneWidget);
+      await tester.tap(find.byType(RunningTotalBar));
+      expect(openCount, 0);
+
+      total.addOne(kopiko);
+      await tester.pumpAndSettle();
+      expect(find.text('1 item'), findsOneWidget);
+      expect(tester.getRect(find.byType(RunningTotalBar)), before);
+      await tester.tap(find.byType(RunningTotalBar));
+      expect(openCount, 1);
     });
   });
 

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 import 'package:sari_scan/models.dart';
 
@@ -5,6 +7,9 @@ typedef TotalLine = ({Product product, int count});
 
 /// What one customer is buying, added up while scanning. Lives in memory only.
 class RunningTotal extends ChangeNotifier {
+  /// The most of one product, so that a typed count stays three digits.
+  static const maxCount = 999;
+
   final _countById = <int, int>{};
   Map<int, Product> _productById = const {};
 
@@ -31,17 +36,17 @@ class RunningTotal extends ChangeNotifier {
     notifyListeners();
   }
 
-  void addOne(Product product) {
-    _countById.update(product.id!, (count) => count + 1, ifAbsent: () => 1);
-    notifyListeners();
-  }
+  int countOf(Product product) => _countById[product.id!] ?? 0;
 
-  void removeOne(Product product) {
-    final count = _countById[product.id!] ?? 0;
-    if (count <= 1) {
+  void addOne(Product product) => setCount(product, countOf(product) + 1);
+
+  void removeOne(Product product) => setCount(product, countOf(product) - 1);
+
+  void setCount(Product product, int count) {
+    if (count <= 0) {
       _countById.remove(product.id!);
     } else {
-      _countById[product.id!] = count - 1;
+      _countById[product.id!] = min(count, maxCount);
     }
     notifyListeners();
   }

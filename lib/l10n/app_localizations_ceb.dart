@@ -412,7 +412,10 @@ class AppLocalizationsCeb extends AppLocalizations {
   String get total => 'Total';
 
   @override
-  String get addToTotal => 'Idugang sa total';
+  String get howMany => 'Pila kabuok?';
+
+  @override
+  String get done => 'Human na';
 
   @override
   String itemCount(int count) {

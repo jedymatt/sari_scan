@@ -4,6 +4,7 @@ import 'package:sari_scan/core/brand_theme.dart';
 import 'package:sari_scan/core/currency.dart';
 import 'package:sari_scan/core/running_total.dart';
 import 'package:sari_scan/l10n/app_localizations.dart';
+import 'package:sari_scan/pages/quantity_sheet.dart';
 
 /// Shows the items in [total]. Resolves to true when the user wants to list
 /// them as an utang.
@@ -17,6 +18,13 @@ class RunningTotalView extends StatelessWidget {
 
   void _removeOne(BuildContext context, TotalLine line) {
     total.removeOne(line.product);
+    if (total.isEmpty) Navigator.of(context).pop();
+  }
+
+  Future<void> _typeCount(BuildContext context, TotalLine line) async {
+    final count = await showQuantitySheet(context, line);
+    if (count == null || !context.mounted) return;
+    total.setCount(line.product, count);
     if (total.isEmpty) Navigator.of(context).pop();
   }
 
@@ -85,7 +93,18 @@ class RunningTotalView extends StatelessWidget {
           onPressed: () => _removeOne(context, line),
           icon: const Icon(Icons.remove_circle_outline),
         ),
-        Text('$count', style: theme.textTheme.titleMedium),
+        Tooltip(
+          message: l10n.howMany,
+          child: OutlinedButton(
+            onPressed: () => _typeCount(context, line),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.square(kMinInteractiveDimension),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              textStyle: theme.textTheme.titleMedium,
+            ),
+            child: Text('$count'),
+          ),
+        ),
         IconButton(
           tooltip: l10n.addOne(product.name),
           onPressed: () => total.addOne(product),

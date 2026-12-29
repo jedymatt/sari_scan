@@ -409,7 +409,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get total => 'Total';
 
   @override
-  String get addToTotal => 'Add to total';
+  String get howMany => 'How many?';
+
+  @override
+  String get done => 'Done';
 
   @override
   String itemCount(int count) {
