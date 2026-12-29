@@ -9,6 +9,7 @@ class RecordRow extends StatelessWidget {
     this.subtitle,
     this.action,
     this.onTap,
+    this.isSelected = false,
   });
 
   static const _minHeight = 72.0;
@@ -20,17 +21,31 @@ class RecordRow extends StatelessWidget {
   final Widget? action;
   final VoidCallback? onTap;
 
+  /// Marks the row whose details are open beside the list.
+  final bool isSelected;
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final maxAmountWidth = MediaQuery.sizeOf(context).width * _maxAmountShare;
+    // The list may only have part of the screen.
+    return LayoutBuilder(
+      builder: (context, constraints) => Semantics(
+        selected: isSelected,
+        child: _buildRow(
+          Theme.of(context),
+          maxAmountWidth: constraints.maxWidth * _maxAmountShare,
+        ),
+      ),
+    );
+  }
 
+  Widget _buildRow(ThemeData theme, {required double maxAmountWidth}) {
     return InkWell(
       onTap: onTap,
       child: Container(
         constraints: const BoxConstraints(minHeight: _minHeight),
         padding: EdgeInsets.fromLTRB(16, 12, action == null ? 16 : 8, 12),
         decoration: BoxDecoration(
+          color: isSelected ? theme.colorScheme.surfaceContainerHigh : null,
           border: Border(
             bottom: BorderSide(color: theme.colorScheme.outlineVariant),
           ),

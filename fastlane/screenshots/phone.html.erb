@@ -1,0 +1,44 @@
+<%
+  # The caption takes one end, and a phone too big for the image runs off the other.
+  runs_off_top = shot.placement == :top
+  edge_y = runs_off_top ? 1880 : 1500
+%>
+<!DOCTYPE html>
+<meta charset="utf-8">
+<style>
+  * { margin: 0; box-sizing: border-box; }
+  body {
+    position: relative; overflow: hidden;
+    width: <%= width %>px; height: <%= height %>px;
+    background: <%= colors[:background] %>;
+    font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  svg { position: absolute; top: 0; left: 0; }
+  h1 {
+    position: absolute;
+    font-weight: 800; line-height: 1.06; letter-spacing: -.025em;
+    white-space: pre-line;
+  }
+  .device {
+    position: absolute;
+    background: <%= colors[:device] %>;
+    box-shadow: 0 30px 80px #0007;
+  }
+  img { display: block; width: 100%; }
+  h1 { left: 90px; font-size: 172px; }
+  .device { left: 166px; width: 1108px; padding: 20px; border-radius: 96px; }
+  img { border-radius: 76px; }
+  .at-bottom h1 { top: 120px; color: <%= colors[:text] %>; }
+  .at-bottom .device { top: 640px; }
+  .at-top h1 { top: 2010px; color: <%= colors[:background] %>; }
+  .at-top .device { bottom: 610px; }
+</style>
+<body class="<%= runs_off_top ? "at-top" : "at-bottom" %>">
+<% unless runs_off_top %>
+<svg width="<%= width %>" height="<%= height %>"><path fill="<%= colors[:edge] %>" d="<%= crimped_line.call(width, edge_y) %>V<%= height %>H0Z"/></svg>
+<% end %>
+<div class="device"><img src="file://<%= screenshot %>"></div>
+<% if runs_off_top %>
+<svg width="<%= width %>" height="<%= height %>"><path fill="<%= colors[:edge] %>" d="<%= crimped_line.call(width, edge_y) %>V<%= height %>H0Z"/></svg>
+<% end %>
+<h1><%= shot.caption %></h1>

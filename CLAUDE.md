@@ -60,13 +60,13 @@ Both `key.properties` and the keystore it names are gitignored, so **a fresh clo
 
 - `fastlane check` — build the bundle and validate it with Google Play, changing nothing
 - `fastlane draft` — build and upload the bundle and release notes as a draft production release
-- `fastlane screenshots` — retake all 21 store screenshots in about 3 minutes, uploading nothing
+- `fastlane screenshots` — retake all 17 store screenshots in about 3 minutes, uploading nothing
 - `fastlane listing validate_only:true` — validate the store text, icon, feature graphic and screenshots, changing nothing
 - `fastlane listing` — upload them and **send them for review at once**. Google rejects holding them back, so they go live once approved unless Managed publishing is on in the Play Console
 
 A draft reaches nobody until it is released in the Play Console. Release notes are in `fastlane/metadata/android/en-GB/changelogs/<build number>.txt`, 500 characters at most; add one for every build number.
 
-`fastlane screenshots` runs the app with made-up data (`fastlane/screenshots/demo_app.dart`) on a phone and two tablet emulators that it creates and deletes itself. It finds buttons by their English labels, so a renamed label needs the same change in `store_screenshots.rb`, where the captions, devices and steps are. It needs Google Chrome to draw the frames. Look at the new images before uploading, and upload them with the release that has the same design.
+`fastlane screenshots` runs the app with made-up data (`fastlane/screenshots/demo_app.dart`) on a phone and two tablet emulators that it creates and deletes itself. It finds buttons by their English labels, so a renamed label needs the same change in `store_screenshots.rb`, where the captions, devices and steps are. It needs Google Chrome to draw the frames: `phone.html.erb` and `tablet.html.erb` are separate designs, and each has its own shots and captions. The emulators run hidden; set `SHOW_EMULATORS=1` to watch them. Look at the new images before uploading, and upload them with the release that has the same design.
 
 The service account key is read from `~/.config/sari_scan/play-store-key.json`, or from the path in `SUPPLY_JSON_KEY`. It can publish to the store, so keep it out of this public repo.
 
@@ -112,6 +112,7 @@ The database runs in a background isolate so that large queries do not freeze th
 - `lib/core/amount.dart` — `parseAmount()`, `maxAmount` and friends, shared by price and utang fields
 - `lib/core/search.dart` — `searchItems()`, the in-memory search behind both lists
 - `lib/core/feedback.dart` — `showMessage()` (snackbar with optional Undo), `trySave()`, `runUndo()`
+- `lib/core/screen_size.dart` — `hasRoomForTwoColumns()`, true on tablets but not on phones held sideways
 - `lib/core/scan_picker.dart` — `pickBarcode()`, which barcode in view the user means
 - `lib/core/running_total.dart` — `RunningTotal`, items added up while scanning; in memory only
 - `lib/core/phone_settings.dart` — `openPhoneSettings()`, a method channel handled in `MainActivity.kt`
@@ -145,6 +146,11 @@ Customers buy on credit and pay later. Each customer has a ledger of entries, ea
 - A new bayad starts at the full balance, since most customers settle in one go. Typing replaces it for a partial payment.
 - The ledger folds away entries from before the last settled balance (`currentEntryCount()`); `CustomerWithBalance.owingSince` drives the "Oldest utang" sort.
 - `totalOutstanding()` sums only positive balances — an overpaid customer does not reduce the store total.
+
+### Tablets
+- With room for two columns, `MgaUtangPage` shows the ledger beside the list (`CustomerLedgerPage.beside`), and Products has two columns. `LedgerPane` keeps the two sides in step: a change on either one reloads the other.
+- On a wide, short screen the scan result card is at the side, so the camera keeps its height.
+- The default screen in widget tests counts as a tablet. Call `usePhoneScreen()` from `test/phone_screen.dart` to test the phone layout.
 
 ### Trash (soft delete)
 Customers are soft-deleted, not removed. `Customers.deletedAt` is the flag.
@@ -190,7 +196,7 @@ Imperative navigation with `Navigator.push()`. No named routes.
 
 ### Barcode Scanning Flow
 1. `CameraPage` loads all products into a map by barcode, and shows "not in your list" only once that has succeeded
-2. `pickBarcode()` keeps the current barcode while it is in view, otherwise takes the one nearest the center
+2. A barcode is read anywhere on screen; the brackets are only a guide. `pickBarcode()` keeps the current barcode while it is in view, otherwise takes the one nearest the center
 3. The result card stays until another barcode is scanned or it is closed
 4. Adding or editing opens `ProductForm` in a sheet with the camera stopped; saving goes back to scanning
 5. On return from the background the camera restarts only if the app was really hidden, so the permission prompt cannot loop

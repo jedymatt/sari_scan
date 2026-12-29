@@ -436,6 +436,7 @@
     }
   },
   "total": "Total",
+  "pickCustomer": "Tap a customer to see their debts",
   "howMany": "How many?",
   "done": "Done",
   "itemCount": "{count, plural, =1{1 item} other{{count} items}}",

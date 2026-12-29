@@ -144,7 +144,7 @@ class Emulator
   end
 
   def boot
-    @process = spawn("#{SDK}/emulator/emulator", "-avd", @avd, "-port", @port.to_s, "-no-window", "-no-audio",
+    @process = spawn("#{SDK}/emulator/emulator", "-avd", @avd, "-port", @port.to_s, *window_options, "-no-audio",
                      "-no-boot-anim", "-no-snapshot", "-gpu", "host", "-cores", "2", "-memory", "2048",
                      %i[out err] => "#{@device.folder}/emulator.log")
     Timeout.timeout(BOOT_TIMEOUT, nil, "The #{@device.name} emulator did not start") do
@@ -152,6 +152,9 @@ class Emulator
     end
     turn_off_distractions
   end
+
+  # Hidden by default, so that the emulators do not cover the screen.
+  def window_options = ENV["SHOW_EMULATORS"] ? [] : ["-no-window"]
 
   def booted?
     shell("getprop", "sys.boot_completed").strip == "1"

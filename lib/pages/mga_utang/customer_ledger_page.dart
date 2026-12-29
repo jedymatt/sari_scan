@@ -18,14 +18,35 @@ import 'package:sari_scan/models.dart';
 import 'package:sari_scan/pages/mga_utang/add_entry_sheet.dart';
 import 'package:sari_scan/pages/mga_utang/edit_customer_page.dart';
 
+/// How a ledger shown beside the customer list keeps in step with it.
+class LedgerPane {
+  const LedgerPane({
+    required this.refreshToken,
+    required this.onChanged,
+    required this.onTrashed,
+  });
+
+  /// Reloads the ledger when it changes.
+  final int refreshToken;
+  final VoidCallback onChanged;
+  final ValueChanged<Customer> onTrashed;
+}
+
 enum _MenuAction { edit, trash, deletePermanently }
 
-/// One customer's balance and history. Pops with the customer when it moved
-/// them to trash.
+/// One customer's balance and history, as a page of its own or beside the list.
 class CustomerLedgerPage extends StatefulWidget {
-  const CustomerLedgerPage({super.key, required this.customerId});
+  /// Pops with the customer when it moved them to trash.
+  const CustomerLedgerPage({super.key, required this.customerId}) : pane = null;
+
+  const CustomerLedgerPage.beside({
+    super.key,
+    required this.customerId,
+    required LedgerPane this.pane,
+  });
 
   final int customerId;
+  final LedgerPane? pane;
 
   @override
   State<CustomerLedgerPage> createState() => _CustomerLedgerPageState();
@@ -42,6 +63,18 @@ class _CustomerLedgerPageState extends State<CustomerLedgerPage>
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void didUpdateWidget(CustomerLedgerPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.pane?.refreshToken != widget.pane?.refreshToken) _load();
+  }
+
+  /// Reloads after a change made here, which the list must also show.
+  Future<void> _reloadAfterChange() async {
+    widget.pane?.onChanged();
+    await _load();
   }
 
   Future<void> _load() async {
@@ -81,7 +114,7 @@ class _CustomerLedgerPageState extends State<CustomerLedgerPage>
       customer: _customer!,
       balance: _balance,
       type: type,
-      onChanged: _load,
+      onChanged: _reloadAfterChange,
     );
   }
 
@@ -104,12 +137,13 @@ class _CustomerLedgerPageState extends State<CustomerLedgerPage>
     );
     if (draft == null || !mounted) return;
 
-    await _load();
+    await _reloadAfterChange();
     if (!mounted) return;
     showMessage(
       context,
       AppLocalizations.of(context)!.entrySaved,
-      onUndo: () => runUndo(context, () => updateEntry(entry), onUndone: _load),
+      onUndo: () => runUndo(context, () => updateEntry(entry),
+          onUndone: _reloadAfterChange),
     );
   }
 
@@ -120,13 +154,13 @@ class _CustomerLedgerPageState extends State<CustomerLedgerPage>
     if (!mounted) return;
     if (!deleted) return showMessage(context, l10n.saveFailed);
 
-    await _load();
+    await _reloadAfterChange();
     if (!mounted) return;
     showMessage(
       context,
       l10n.entryDeleted,
-      onUndo: () =>
-          runUndo(context, () => restoreEntry(entry), onUndone: _load),
+      onUndo: () => runUndo(context, () => restoreEntry(entry),
+          onUndone: _reloadAfterChange),
     );
   }
 
@@ -138,6 +172,8 @@ class _CustomerLedgerPageState extends State<CustomerLedgerPage>
       return showMessage(context, AppLocalizations.of(context)!.saveFailed);
     }
     // The list page owns the undo message so it can reload after a restore.
+    final pane = widget.pane;
+    if (pane != null) return pane.onTrashed(customer);
     Navigator.of(context).pop(customer);
   }
 
@@ -157,7 +193,7 @@ class _CustomerLedgerPageState extends State<CustomerLedgerPage>
         builder: (context) => EditCustomerPage(customer: _customer),
       ),
     );
-    if (id != null && mounted) await _load();
+    if (id != null && mounted) await _reloadAfterChange();
   }
 
   Future<void> _deletePermanently() async {

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:sari_scan/components/brand/price_tag.dart';
 import 'package:sari_scan/components/quantity_stepper.dart';
 import 'package:sari_scan/components/scan_result_card.dart';
-import 'package:sari_scan/l10n/app_localizations.dart';
 
 class ProductDetailOverlayContent extends StatelessWidget {
   const ProductDetailOverlayContent({
@@ -33,36 +32,21 @@ class ProductDetailOverlayContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-
     return ScanResultCard(
+      onEdit: onEdit,
       onClose: onClose,
       children: [
         Padding(
-          // Keeps the edit button clear of the close button.
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(
-                child: Text(
-                  productName,
-                  maxLines: _maxNameLines,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-              ),
-              IconButton(
-                tooltip: l10n.editProduct,
-                onPressed: onEdit,
-                icon: const Icon(Icons.edit_outlined),
-              ),
-            ],
+          padding: ScanResultCard.titlePadding,
+          child: Text(
+            productName,
+            maxLines: _maxNameLines,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleLarge,
           ),
         ),
-        // The edit button's tap area adds the rest of the gap.
-        const SizedBox(height: 6),
+        const SizedBox(height: 16),
         FittedBox(
           fit: BoxFit.scaleDown,
           child: PriceTag(price, large: true),

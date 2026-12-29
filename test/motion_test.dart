@@ -19,6 +19,8 @@ import 'package:sari_scan/pages/mga_utang/customer_ledger_page.dart';
 import 'package:sari_scan/pages/mga_utang/mga_utang_page.dart';
 import 'package:sari_scan/pages/mga_utang/pick_customer_sheet.dart';
 
+import 'phone_screen.dart';
+
 Widget _wrap(Widget child) => MaterialApp(
       theme: BrandTheme.light,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -33,6 +35,7 @@ Future<void> _addDebt(int customerId, double amount) => insertEntry(
     );
 
 void main() {
+  usePhoneScreen();
   setUp(() {
     setDatabaseForTesting(AppDatabase.forTesting(NativeDatabase.memory()));
   });
