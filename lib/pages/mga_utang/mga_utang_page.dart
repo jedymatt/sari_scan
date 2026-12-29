@@ -1,14 +1,19 @@
+import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
 import 'package:sari_scan/components/back_to_top_button.dart';
 import 'package:sari_scan/components/balance_text.dart';
 import 'package:sari_scan/components/brand/empty_state.dart';
 import 'package:sari_scan/components/brand/record_row.dart';
+import 'package:sari_scan/components/change_highlight.dart';
+import 'package:sari_scan/components/changing_figure.dart';
+import 'package:sari_scan/components/delayed_spinner.dart';
 import 'package:sari_scan/components/search_field.dart';
 import 'package:sari_scan/components/settings_button.dart';
 import 'package:sari_scan/components/sort_button.dart';
 import 'package:sari_scan/core/currency.dart';
 import 'package:sari_scan/core/date_format.dart';
 import 'package:sari_scan/core/feedback.dart';
+import 'package:sari_scan/core/motion.dart';
 import 'package:sari_scan/core/search.dart';
 import 'package:sari_scan/core/trash.dart';
 import 'package:sari_scan/db.dart';
@@ -31,7 +36,8 @@ class MgaUtangPage extends StatefulWidget {
   State<MgaUtangPage> createState() => _MgaUtangPageState();
 }
 
-class _MgaUtangPageState extends State<MgaUtangPage> {
+class _MgaUtangPageState extends State<MgaUtangPage>
+    with SingleTickerProviderStateMixin, ChangeHighlight {
   final _searchController = TextEditingController();
   final _scrollController = ScrollController();
   List<CustomerWithBalance>? _customers;
@@ -66,17 +72,29 @@ class _MgaUtangPageState extends State<MgaUtangPage> {
 
   Future<void> _load() async {
     try {
+      final before = _customers;
       final customers = await queryCustomers();
       if (!mounted) return;
       setState(() {
         _customers = customers;
         _loadFailed = false;
       });
+      if (before != null) _highlightChange(before, customers);
     } catch (error, stack) {
       FlutterError.reportError(
           FlutterErrorDetails(exception: error, stack: stack));
       if (mounted) setState(() => _loadFailed = true);
     }
+  }
+
+  void _highlightChange(
+      List<CustomerWithBalance> before, List<CustomerWithBalance> after) {
+    highlightRow(findOnlyChange(
+      before: before,
+      after: after,
+      idOf: (item) => item.customer.id!,
+      contentOf: (item) => (item.customer.name, item.balance),
+    ));
   }
 
   List<CustomerWithBalance> _visible(List<CustomerWithBalance> customers) {
@@ -117,12 +135,16 @@ class _MgaUtangPageState extends State<MgaUtangPage> {
   }
 
   Future<void> _openLedger(int customerId) async {
-    // The ledger pops with the customer when it moved them to trash.
     final trashed = await Navigator.of(context).push<Customer>(
       MaterialPageRoute(
         builder: (context) => CustomerLedgerPage(customerId: customerId),
       ),
     );
+    await _onLedgerClosed(trashed);
+  }
+
+  /// The ledger pops with the customer when it moved them to trash.
+  Future<void> _onLedgerClosed(Customer? trashed) async {
     if (!mounted) return;
     await _load();
     if (trashed != null && mounted) _showMovedToTrash(trashed);
@@ -196,7 +218,7 @@ class _MgaUtangPageState extends State<MgaUtangPage> {
       );
     }
     if (customers == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const DelayedSpinner();
     }
     if (customers.isEmpty) {
       return EmptyState(
@@ -229,7 +251,9 @@ class _MgaUtangPageState extends State<MgaUtangPage> {
           SliverToBoxAdapter(child: _buildSummary(l10n, customers)),
         SliverList.builder(
           itemCount: visible.length,
-          itemBuilder: (context, index) => _buildRow(l10n, visible[index]),
+          itemBuilder: (context, index) =>
+              _buildExpandingRow(l10n, visible[index]),
+          findChildIndexCallback: (key) => _findRowIndex(visible, key),
         ),
         const SliverPadding(padding: EdgeInsets.only(bottom: 24)),
       ],
@@ -250,12 +274,15 @@ class _MgaUtangPageState extends State<MgaUtangPage> {
           Text(l10n.totalOutstanding, style: theme.textTheme.bodyLarge),
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(
-              phpFormat.format(total),
-              style: theme.textTheme.displaySmall?.copyWith(
-                color: total > 0
-                    ? theme.colorScheme.error
-                    : theme.colorScheme.secondary,
+            child: ChangingFigure(
+              value: total,
+              child: Text(
+                phpFormat.format(total),
+                style: theme.textTheme.displaySmall?.copyWith(
+                  color: total > 0
+                      ? theme.colorScheme.error
+                      : theme.colorScheme.secondary,
+                ),
               ),
             ),
           ),
@@ -301,7 +328,63 @@ class _MgaUtangPageState extends State<MgaUtangPage> {
     return item.customer.phone;
   }
 
-  Widget _buildRow(AppLocalizations l10n, CustomerWithBalance item) {
+  /// A row that grows into the customer's ledger, and shrinks back into place.
+  Widget _buildExpandingRow(AppLocalizations l10n, CustomerWithBalance item) {
+    final customerId = item.customer.id!;
+    final surface = Theme.of(context).colorScheme.surface;
+
+    return OpenContainer<Customer>(
+      key: ValueKey(customerId),
+      transitionDuration: Motion.page,
+      closedColor: surface,
+      openColor: surface,
+      closedElevation: 0,
+      openElevation: 0,
+      closedShape: const RoundedRectangleBorder(),
+      clipBehavior: Clip.none,
+      // The row handles its own taps, as it also has an add button.
+      tappable: false,
+      onClosed: _onLedgerClosed,
+      openBuilder: (context, _) => PopScope(
+        canPop: _hasStartedOpening(context),
+        child: CustomerLedgerPage(customerId: customerId),
+      ),
+      // The closing ledger keeps the builder it was opened with. Looking the
+      // customer up again stops it from showing the balance from back then.
+      closedBuilder: (context, openLedger) => highlightable(
+        id: customerId,
+        row: _buildRow(
+          l10n,
+          _findCustomer(customerId) ?? item,
+          // OpenContainer leaves the row blank if it closes without moving.
+          onTap: Motion.isOff(context)
+              ? () => _openLedger(customerId)
+              : openLedger,
+        ),
+      ),
+    );
+  }
+
+  /// False only for the first frame. Going back during it would leave the row
+  /// blank, as OpenContainer never gets to see its closing animation end.
+  static bool _hasStartedOpening(BuildContext context) =>
+      ModalRoute.of(context)!.animation!.value > 0;
+
+  /// Lets a row keep its state when the list is sorted again.
+  static int? _findRowIndex(List<CustomerWithBalance> visible, Key key) {
+    final index =
+        visible.indexWhere((item) => ValueKey(item.customer.id!) == key);
+    return index == -1 ? null : index;
+  }
+
+  CustomerWithBalance? _findCustomer(int id) =>
+      _customers?.where((item) => item.customer.id == id).firstOrNull;
+
+  Widget _buildRow(
+    AppLocalizations l10n,
+    CustomerWithBalance item, {
+    required VoidCallback onTap,
+  }) {
     return RecordRow(
       title: item.customer.name,
       subtitle: _describeActivity(l10n, item),
@@ -311,7 +394,7 @@ class _MgaUtangPageState extends State<MgaUtangPage> {
         onPressed: () => _addUtang(item),
         icon: const Icon(Icons.add),
       ),
-      onTap: () => _openLedger(item.customer.id!),
+      onTap: onTap,
     );
   }
 }

@@ -67,8 +67,9 @@ class _CustomerPickerState extends State<CustomerPicker> {
           textOf: (item) =>
               '${item.customer.name} ${item.customer.phone ?? ''}',
         );
+        // Fills the sheet, so the names do not move under a finger as the
+        // search narrows them down.
         return CustomScrollView(
-          shrinkWrap: true,
           slivers: [
             SliverPadding(
               padding: sheetPadding,

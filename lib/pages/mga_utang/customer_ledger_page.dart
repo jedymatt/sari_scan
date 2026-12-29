@@ -1,20 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:sari_scan/components/balance_text.dart';
 import 'package:sari_scan/components/brand/empty_state.dart';
 import 'package:sari_scan/components/brand/thumb_bar.dart';
+import 'package:sari_scan/components/change_highlight.dart';
+import 'package:sari_scan/components/changing_figure.dart';
+import 'package:sari_scan/components/delayed_spinner.dart';
 import 'package:sari_scan/components/form_sheet.dart';
-import 'package:sari_scan/components/balance_text.dart';
 import 'package:sari_scan/core/brand_theme.dart';
 import 'package:sari_scan/core/currency.dart';
 import 'package:sari_scan/core/date_format.dart';
 import 'package:sari_scan/core/feedback.dart';
+import 'package:sari_scan/core/motion.dart';
 import 'package:sari_scan/core/trash.dart';
 import 'package:sari_scan/db.dart';
 import 'package:sari_scan/l10n/app_localizations.dart';
 import 'package:sari_scan/models.dart';
 import 'package:sari_scan/pages/mga_utang/add_entry_sheet.dart';
 import 'package:sari_scan/pages/mga_utang/edit_customer_page.dart';
-
-const _balanceColorDuration = Duration(milliseconds: 450);
 
 enum _MenuAction { edit, trash, deletePermanently }
 
@@ -29,7 +31,8 @@ class CustomerLedgerPage extends StatefulWidget {
   State<CustomerLedgerPage> createState() => _CustomerLedgerPageState();
 }
 
-class _CustomerLedgerPageState extends State<CustomerLedgerPage> {
+class _CustomerLedgerPageState extends State<CustomerLedgerPage>
+    with SingleTickerProviderStateMixin, ChangeHighlight {
   Customer? _customer;
   List<UtangEntry> _entries = const [];
   bool _loadFailed = false;
@@ -46,16 +49,28 @@ class _CustomerLedgerPageState extends State<CustomerLedgerPage> {
       final customer = await getCustomer(widget.customerId);
       final entries = await queryEntries(widget.customerId);
       if (!mounted) return;
+      final isFirstLoad = _customer == null;
+      final before = _entries;
       setState(() {
         _customer = customer;
         _entries = entries;
         _loadFailed = customer == null;
       });
+      if (!isFirstLoad) _highlightChange(before, entries);
     } catch (error, stack) {
       FlutterError.reportError(
           FlutterErrorDetails(exception: error, stack: stack));
       if (mounted) setState(() => _loadFailed = true);
     }
+  }
+
+  void _highlightChange(List<UtangEntry> before, List<UtangEntry> after) {
+    highlightRow(findOnlyChange(
+      before: before,
+      after: after,
+      idOf: (entry) => entry.id!,
+      contentOf: (entry) => (entry.type, entry.amount, entry.note),
+    ));
   }
 
   double get _balance => balanceOf(_entries);
@@ -288,14 +303,18 @@ class _CustomerLedgerPageState extends State<CustomerLedgerPage> {
     }
     final customer = _customer;
     if (customer == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const DelayedSpinner();
     }
 
     return CustomScrollView(
       slivers: [
         SliverList.list(
           children: [
-            _BalanceCard(balance: _balance, phone: customer.phone),
+            _BalanceCard(
+              balance: _balance,
+              phone: customer.phone,
+              hasEntries: _entries.isNotEmpty,
+            ),
             if (customer.isTrashed)
               _TrashNotice(
                 text: l10n.deletesInDays(
@@ -331,10 +350,13 @@ class _CustomerLedgerPageState extends State<CustomerLedgerPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (dayHeading != null) _DayHeading(dayHeading),
-              _EntryRow(
-                entry: entry,
-                balanceAfter: balances[index],
-                onTap: canEdit ? () => _editEntry(entry) : null,
+              highlightable(
+                id: entry.id!,
+                row: _EntryRow(
+                  entry: entry,
+                  balanceAfter: balances[index],
+                  onTap: canEdit ? () => _editEntry(entry) : null,
+                ),
               ),
             ],
           );
@@ -363,10 +385,15 @@ class _CustomerLedgerPageState extends State<CustomerLedgerPage> {
 }
 
 class _BalanceCard extends StatelessWidget {
-  const _BalanceCard({required this.balance, required this.phone});
+  const _BalanceCard({
+    required this.balance,
+    required this.phone,
+    required this.hasEntries,
+  });
 
   final double balance;
   final String? phone;
+  final bool hasEntries;
 
   @override
   Widget build(BuildContext context) {
@@ -376,9 +403,8 @@ class _BalanceCard extends StatelessWidget {
     final isOwing = balance > 0;
 
     return AnimatedContainer(
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : _balanceColorDuration,
+      duration: Motion.of(context, Motion.standard),
+      curve: Motion.curve,
       margin: const EdgeInsets.fromLTRB(16, 24, 16, 16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -395,17 +421,61 @@ class _BalanceCard extends StatelessWidget {
             Text(l10n.storeOwes, style: theme.textTheme.bodyLarge),
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(
-              balance == 0 ? l10n.settled : phpFormat.format(balance.abs()),
-              style: theme.textTheme.displayMedium?.copyWith(
-                color: isOwing ? colorScheme.error : colorScheme.secondary,
-                fontWeight: FontWeight.w900,
-              ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ChangingFigure(
+                  value: balance,
+                  child: Text(
+                    balance == 0
+                        ? l10n.settled
+                        : phpFormat.format(balance.abs()),
+                    style: theme.textTheme.displayMedium?.copyWith(
+                      color:
+                          isOwing ? colorScheme.error : colorScheme.secondary,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+                _SettledCheck(isShown: balance == 0 && hasEntries),
+              ],
             ),
           ),
           if (phone != null) Text(phone!, style: theme.textTheme.bodyLarge),
         ],
       ),
+    );
+  }
+}
+
+/// Pops in when a customer finishes paying.
+class _SettledCheck extends StatelessWidget {
+  const _SettledCheck({required this.isShown});
+
+  // Starts late, once the payment sheet is out of the way.
+  static const _duration = Duration(milliseconds: 400);
+  static const _popIn = Interval(0.4, 1, curve: Curves.easeOutBack);
+
+  final bool isShown;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSwitcher(
+      duration: Motion.of(context, _duration),
+      reverseDuration: Duration.zero,
+      switchInCurve: _popIn,
+      transitionBuilder: (child, animation) =>
+          ScaleTransition(scale: animation, child: child),
+      child: isShown
+          ? Padding(
+              padding: const EdgeInsets.only(left: 12),
+              child: Icon(
+                Icons.check_circle,
+                size: 40,
+                color: Theme.of(context).colorScheme.secondary,
+              ),
+            )
+          : const SizedBox.shrink(),
     );
   }
 }

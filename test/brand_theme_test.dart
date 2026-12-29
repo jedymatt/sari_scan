@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sari_scan/components/change_highlight.dart';
 import 'package:sari_scan/core/brand_theme.dart';
 import 'package:sari_scan/core/crimped_border.dart';
 
@@ -19,6 +20,10 @@ void main() {
   ]) {
     test('$name theme text is readable on its backgrounds', () {
       final c = theme.colorScheme;
+      final changedRow = Color.alphaBlend(
+        c.tertiaryContainer.withValues(alpha: ChangeHighlight.strongestTint),
+        c.surface,
+      );
       final pairs = {
         'header': (
           theme.appBarTheme.foregroundColor!,
@@ -41,6 +46,9 @@ void main() {
         'bayad on card': (c.secondary, c.surfaceContainerLow),
         'utang on page': (c.error, c.surface),
         'utang on card': (c.error, c.surfaceContainerLow),
+        'utang on changed row': (c.error, changedRow),
+        'bayad on changed row': (c.secondary, changedRow),
+        'muted on changed row': (c.onSurfaceVariant, changedRow),
         'snackbar': (c.onInverseSurface, c.inverseSurface),
         'snackbar action': (c.inversePrimary, c.inverseSurface),
       };

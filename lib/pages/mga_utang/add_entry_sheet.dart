@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:sari_scan/components/balance_text.dart';
 import 'package:sari_scan/components/discard_guard.dart';
 import 'package:sari_scan/components/form_sheet.dart';
+import 'package:sari_scan/components/reveal.dart';
 import 'package:sari_scan/core/amount.dart';
 import 'package:sari_scan/core/brand_theme.dart';
 import 'package:sari_scan/core/currency.dart';
@@ -191,6 +192,9 @@ class _AddEntryFormState extends State<AddEntryForm> {
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
               textInputAction: TextInputAction.done,
+              // The default also closes the keyboard, even if the form is not
+              // valid yet.
+              onEditingComplete: _amountController.clearComposing,
               onFieldSubmitted: (_) => _submit(),
               style: theme.textTheme.headlineMedium,
               decoration: InputDecoration(
@@ -212,11 +216,12 @@ class _AddEntryFormState extends State<AddEntryForm> {
               controller: _noteController,
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.done,
+              onEditingComplete: _noteController.clearComposing,
               onFieldSubmitted: (_) => _submit(),
               decoration: InputDecoration(labelText: l10n.noteOptional),
             ),
             const SizedBox(height: 16),
-            if (_saveFailed) SaveFailedText(l10n.saveFailed),
+            Reveal(child: _saveFailed ? SaveFailedText(l10n.saveFailed) : null),
             FilledButton(
               onPressed: _saving ? null : _submit,
               style: _isDebt

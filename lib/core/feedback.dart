@@ -10,7 +10,8 @@ void showMessage(BuildContext context, String text, {VoidCallback? onUndo}) {
   final undoLabel = AppLocalizations.of(context)!.undo;
 
   ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
+    // Hiding would animate the old one out first, delaying the new Undo.
+    ..removeCurrentSnackBar()
     ..showSnackBar(SnackBar(
       content: Text(text),
       behavior: SnackBarBehavior.floating,

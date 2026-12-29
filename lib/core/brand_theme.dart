@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:sari_scan/core/crimped_border.dart';
+import 'package:sari_scan/core/motion.dart';
 
 /// The Sari Scan look, taken from the app icon: a coffee brown snack pack with
 /// crimped edges. Gold is the accent, used for prices and the main action.
@@ -115,6 +116,9 @@ abstract final class BrandTheme {
     final text = base.textTheme;
 
     return base.copyWith(
+      pageTransitionsTheme: const PageTransitionsTheme(builders: {
+        TargetPlatform.android: _QuickPageTransitions(),
+      }),
       scaffoldBackgroundColor: scheme.surface,
       highlightColor: scheme.primary.withValues(alpha: _pressedOpacity),
       splashColor: scheme.primary.withValues(alpha: _pressedOpacity),
@@ -228,4 +232,13 @@ abstract final class BrandTheme {
       dividerTheme: DividerThemeData(color: scheme.outlineVariant),
     );
   }
+}
+
+/// Android's own page transition, back gesture preview included, but quicker:
+/// opening Scan and a customer are the most repeated moves in the app.
+class _QuickPageTransitions extends PredictiveBackPageTransitionsBuilder {
+  const _QuickPageTransitions();
+
+  @override
+  Duration get transitionDuration => Motion.page;
 }

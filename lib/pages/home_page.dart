@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:sari_scan/components/brand/thumb_bar.dart';
+import 'package:sari_scan/core/motion.dart';
 import 'package:sari_scan/l10n/app_localizations.dart';
 import 'package:sari_scan/pages/camera_page.dart';
 import 'package:sari_scan/pages/mga_utang/mga_utang_page.dart';
@@ -138,6 +139,8 @@ class _TabButton extends StatelessWidget {
     required this.onTap,
   });
 
+  static const _underlineWidth = 32.0;
+
   final IconData icon;
   final String label;
   final bool selected;
@@ -171,10 +174,17 @@ class _TabButton extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              Container(
-                width: 32,
+              SizedBox(
+                width: _underlineWidth,
                 height: 3,
-                color: selected ? color : Colors.transparent,
+                child: Center(
+                  child: AnimatedContainer(
+                    duration: Motion.of(context, Motion.quick),
+                    curve: Motion.curve,
+                    width: selected ? _underlineWidth : 0,
+                    color: color,
+                  ),
+                ),
               ),
             ],
           ),

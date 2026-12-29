@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:sari_scan/components/balance_text.dart';
 import 'package:sari_scan/components/brand/empty_state.dart';
 import 'package:sari_scan/components/brand/record_row.dart';
+import 'package:sari_scan/components/delayed_spinner.dart';
 import 'package:sari_scan/core/trash.dart';
 import 'package:sari_scan/db.dart';
 import 'package:sari_scan/l10n/app_localizations.dart';
@@ -71,7 +72,7 @@ class _TrashPageState extends State<TrashPage> {
       );
     }
     if (customers == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const DelayedSpinner();
     }
     if (customers.isEmpty) {
       return EmptyState(

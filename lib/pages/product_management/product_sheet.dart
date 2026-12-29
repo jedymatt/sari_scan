@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:sari_scan/components/discard_guard.dart';
 import 'package:sari_scan/components/form_sheet.dart';
+import 'package:sari_scan/components/reveal.dart';
 import 'package:sari_scan/core/amount.dart';
 import 'package:sari_scan/core/currency.dart';
 import 'package:sari_scan/core/feedback.dart';
@@ -208,6 +209,9 @@ class _ProductFormState extends State<ProductForm> {
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
               textInputAction: TextInputAction.done,
+              // The default also closes the keyboard, even if the form is not
+              // valid yet.
+              onEditingComplete: _priceController.clearComposing,
               onFieldSubmitted: (_) => _save(),
               style: theme.textTheme.headlineMedium,
               decoration: InputDecoration(
@@ -217,7 +221,7 @@ class _ProductFormState extends State<ProductForm> {
               validator: (value) => _validatePrice(l10n, value ?? ''),
             ),
             const SizedBox(height: 16),
-            if (_saveFailed) SaveFailedText(l10n.saveFailed),
+            Reveal(child: _saveFailed ? SaveFailedText(l10n.saveFailed) : null),
             FilledButton(
               onPressed: _saving ? null : _save,
               child: Text(_saveLabel(l10n)),
