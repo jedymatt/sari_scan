@@ -1,0 +1,6 @@
+Buying ten of one item? Just type 10.
+
+- Set how many of a product right after you scan it, with minus, plus, or by typing the number
+- The total now stays at the bottom of the Scan screen, close to your thumb
+- Barcodes are read anywhere on the screen, so they are easier to scan
+- On a tablet, see your customers and their debts side by side, and your products in two columns
