@@ -6,23 +6,24 @@ import 'package:sari_scan/l10n/app_localizations.dart';
 
 /// What the scanned items come to. Pulses on every item added.
 ///
-/// Takes up its space even while empty. Otherwise the first item would push
-/// the card above it up, and a quick second tap on "Add to total" would land
-/// on "Edit product".
-class RunningTotalBar extends StatefulWidget {
-  const RunningTotalBar({super.key, required this.total, required this.onTap});
+/// Belongs in the title bar, away from the result card. Beside the card, the
+/// first item would push its buttons away, and a quick second tap on "Add to
+/// total" would land on "Edit product".
+class RunningTotalButton extends StatefulWidget {
+  const RunningTotalButton(
+      {super.key, required this.total, required this.onTap});
 
   final RunningTotal total;
   final VoidCallback onTap;
 
   @override
-  State<RunningTotalBar> createState() => _RunningTotalBarState();
+  State<RunningTotalButton> createState() => _RunningTotalButtonState();
 }
 
-class _RunningTotalBarState extends State<RunningTotalBar>
+class _RunningTotalButtonState extends State<RunningTotalButton>
     with SingleTickerProviderStateMixin {
   static const _pulseScale = 1.18;
-  static const _hiddenOffset = Offset(0, 0.4);
+  static const _hiddenOffset = Offset(0, -0.4);
 
   late final _pulse =
       AnimationController(vsync: this, duration: Motion.quick, value: 1);
@@ -63,10 +64,7 @@ class _RunningTotalBarState extends State<RunningTotalBar>
         offset: isShown ? Offset.zero : _hiddenOffset,
         duration: Motion.of(context, Motion.standard),
         curve: Motion.curve,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: _buildButton(AppLocalizations.of(context)!),
-        ),
+        child: _buildButton(AppLocalizations.of(context)!),
       ),
     );
   }
@@ -74,17 +72,34 @@ class _RunningTotalBarState extends State<RunningTotalBar>
   Widget _buildButton(AppLocalizations l10n) {
     return FilledButton(
       onPressed: widget.onTap,
-      style: FilledButton.styleFrom(minimumSize: const Size(64, 56)),
+      style: FilledButton.styleFrom(
+        minimumSize: const Size.square(kMinInteractiveDimension),
+        padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+      ),
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Expanded(child: Text(l10n.itemCount(_itemCount))),
-          ScaleTransition(
-            scale: _scale,
-            alignment: Alignment.centerRight,
-            child: Text(
-              phpFormat.format(widget.total.amount),
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
-            ),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                l10n.itemCount(_itemCount),
+                style: const TextStyle(fontSize: 12, height: 1.2),
+              ),
+              ScaleTransition(
+                scale: _scale,
+                alignment: Alignment.centerRight,
+                child: Text(
+                  phpFormat.format(widget.total.amount),
+                  style: const TextStyle(
+                    fontSize: 20,
+                    height: 1.2,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+            ],
           ),
           const Icon(Icons.chevron_right),
         ],

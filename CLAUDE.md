@@ -119,7 +119,7 @@ The database runs in a background isolate so that large queries do not freeze th
   - `trash_page.dart` — Trashed customers
 - `lib/components/` — Reusable UI components
   - `change_highlight.dart`, `changing_figure.dart`, `reveal.dart`, `delayed_spinner.dart` — Shared motion
-  - `running_total_bar.dart` — The total shown while scanning
+  - `running_total_button.dart` — The total shown while scanning
   - `back_to_top_button.dart` — Shown on Products and Mga Utang once more than a screen has been scrolled past
   - `brand/` — `RecordRow` (every list row), `ThumbBar`, `PriceTag`, `ScanBrackets`, `EmptyState`
 
@@ -166,7 +166,7 @@ Motion shows what changed and never delays a tap. Take durations and the curve f
 
 - Amounts never count up or cross-fade, because a half-way figure looks like a real one. `ChangingFigure` shows the new amount in full from the first frame.
 - `ChangeHighlight` tints the one row that a reload added or changed, on Products, Mga Utang and the ledger.
-- Nothing may move under a finger. `RunningTotalBar` keeps its space while empty and the customer picker fills its sheet, so that a quick second tap cannot hit something else.
+- Nothing may move under a finger. `RunningTotalButton` sits in the scan page's title bar, away from the result card, and the customer picker fills its sheet, so that a quick second tap cannot hit something else.
 - A customer row grows into its ledger with `OpenContainer` from the `animations` package. It has no back gesture preview, always fills the screen, and leaves a blank row if it closes without animating, so use it only from a list row to a full page, and never with animations off. Look up current data in `closedBuilder`, which is kept from when the page opened.
 - `animations` stays on 2.x while the app imports `flutter/material.dart`; 3.0.0 needs `material_ui`.
 - No looping animations: they repaint constantly and hang `pumpAndSettle` in tests.

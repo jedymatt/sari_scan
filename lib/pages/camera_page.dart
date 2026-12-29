@@ -7,7 +7,7 @@ import 'package:sari_scan/components/brand/empty_state.dart';
 import 'package:sari_scan/components/brand/scan_brackets.dart';
 import 'package:sari_scan/components/brand/snap_on_found.dart';
 import 'package:sari_scan/components/product_detail_overlay_content.dart';
-import 'package:sari_scan/components/running_total_bar.dart';
+import 'package:sari_scan/components/running_total_button.dart';
 import 'package:sari_scan/components/scan_result_card.dart';
 import 'package:sari_scan/core/currency.dart';
 import 'package:sari_scan/core/feedback.dart';
@@ -298,17 +298,10 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
                     alignment: Alignment.bottomCenter,
                     child: SafeArea(
                       top: false,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _AnimatedResult(
-                            key: const ValueKey('result'),
-                            code: _scannedCode,
-                            isFound: _isFound,
-                            child: _buildResult(),
-                          ),
-                          RunningTotalBar(total: _total, onTap: _openTotal),
-                        ],
+                      child: _AnimatedResult(
+                        code: _scannedCode,
+                        isFound: _isFound,
+                        child: _buildResult(),
                       ),
                     ),
                   ),
@@ -317,7 +310,11 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
             ),
             Align(
               alignment: Alignment.topCenter,
-              child: _TopBar(camera: _camera),
+              child: _TopBar(
+                camera: _camera,
+                total: _total,
+                onOpenTotal: _openTotal,
+              ),
             ),
           ],
         ),
@@ -371,7 +368,6 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
 /// was not in the list has just been added.
 class _AnimatedResult extends StatelessWidget {
   const _AnimatedResult({
-    super.key,
     required this.code,
     required this.isFound,
     required this.child,
@@ -399,9 +395,18 @@ class _AnimatedResult extends StatelessWidget {
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.camera});
+  const _TopBar({
+    required this.camera,
+    required this.total,
+    required this.onOpenTotal,
+  });
+
+  static const _titleShare = 1;
+  static const _totalShare = 3;
 
   final MobileScannerController camera;
+  final RunningTotal total;
+  final VoidCallback onOpenTotal;
 
   @override
   Widget build(BuildContext context) {
@@ -411,38 +416,52 @@ class _TopBar extends StatelessWidget {
       color: Colors.black54,
       child: SafeArea(
         bottom: false,
-        child: IconTheme.merge(
-          data: const IconThemeData(color: Colors.white),
-          child: Row(
-            children: [
-              const BackButton(color: Colors.white),
-              Expanded(
-                child: Text(
-                  l10n.scan,
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleLarge
-                      ?.copyWith(color: Colors.white),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: IconTheme.merge(
+            data: const IconThemeData(color: Colors.white),
+            child: Row(
+              children: [
+                const BackButton(color: Colors.white),
+                Expanded(
+                  flex: _titleShare,
+                  child: Text(
+                    l10n.scan,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.visible,
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleLarge
+                        ?.copyWith(color: Colors.white),
+                  ),
                 ),
-              ),
-              ValueListenableBuilder(
-                valueListenable: camera,
-                builder: (context, state, _) {
-                  if (!state.isRunning ||
-                      state.torchState == TorchState.unavailable) {
-                    return const SizedBox.square(dimension: 48);
-                  }
-                  final isOn = state.torchState == TorchState.on;
-                  return IconButton(
-                    tooltip: l10n.flashlight,
-                    isSelected: isOn,
-                    color: Colors.white,
-                    onPressed: camera.toggleTorch,
-                    icon: Icon(isOn ? Icons.flash_on : Icons.flash_off),
-                  );
-                },
-              ),
-            ],
+                Expanded(
+                  flex: _totalShare,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: RunningTotalButton(total: total, onTap: onOpenTotal),
+                  ),
+                ),
+                ValueListenableBuilder(
+                  valueListenable: camera,
+                  builder: (context, state, _) {
+                    if (state.torchState == TorchState.unavailable) {
+                      return const SizedBox(width: 16);
+                    }
+                    final isOn = state.torchState == TorchState.on;
+                    return IconButton(
+                      tooltip: l10n.flashlight,
+                      isSelected: isOn,
+                      color: Colors.white,
+                      onPressed: state.isRunning ? camera.toggleTorch : null,
+                      icon: Icon(isOn ? Icons.flash_on : Icons.flash_off),
+                    );
+                  },
+                ),
+              ],
+            ),
           ),
         ),
       ),

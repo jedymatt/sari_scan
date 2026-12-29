@@ -7,7 +7,7 @@ import 'package:sari_scan/components/change_highlight.dart';
 import 'package:sari_scan/components/changing_figure.dart';
 import 'package:sari_scan/components/delayed_spinner.dart';
 import 'package:sari_scan/components/product_detail_overlay_content.dart';
-import 'package:sari_scan/components/running_total_bar.dart';
+import 'package:sari_scan/components/running_total_button.dart';
 import 'package:sari_scan/core/brand_theme.dart';
 import 'package:sari_scan/core/running_total.dart';
 import 'package:sari_scan/database.dart' show AppDatabase;
@@ -47,21 +47,18 @@ void main() {
       total = RunningTotal()..updateProducts([kopiko]);
       editCount = 0;
       await tester.pumpWidget(_wrap(Scaffold(
-        body: Align(
-          alignment: Alignment.bottomCenter,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ProductDetailOverlayContent(
-                productName: kopiko.name,
-                price: kopiko.price,
-                onAdd: () => total.addOne(kopiko),
-                onEdit: () => editCount++,
-                onClose: () {},
-              ),
-              RunningTotalBar(total: total, onTap: () {}),
-            ],
-          ),
+        body: Column(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            RunningTotalButton(total: total, onTap: () {}),
+            ProductDetailOverlayContent(
+              productName: kopiko.name,
+              price: kopiko.price,
+              onAdd: () => total.addOne(kopiko),
+              onEdit: () => editCount++,
+              onClose: () {},
+            ),
+          ],
         ),
       )));
     }
@@ -83,7 +80,7 @@ void main() {
     testWidgets('cannot be tapped or read out while empty', (tester) async {
       final semantics = tester.ensureSemantics();
       await openCard(tester);
-      expect(find.byType(RunningTotalBar).hitTestable(), findsNothing);
+      expect(find.byType(RunningTotalButton).hitTestable(), findsNothing);
       expect(find.semantics.byLabel(RegExp('0 items')), findsNothing);
       semantics.dispose();
     });
