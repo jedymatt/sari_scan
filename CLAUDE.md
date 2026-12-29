@@ -73,7 +73,7 @@ The service account key is read from `~/.config/sari_scan/play-store-key.json`, 
 ## GitHub Actions
 
 - `.github/workflows/test.yml` — analysis and tests, on every pull request and on `master`
-- `.github/workflows/google-play.yml` — runs the tests, then `fastlane draft` when a tag such as `v1.4.0+10` is pushed. It can also be started by hand with `check` or `draft`. Releasing the draft stays a manual step
+- `.github/workflows/google-play.yml` — runs the tests, then `fastlane draft` when a tag such as `v1.4.0+10` is pushed, then publishes a GitHub release with the same notes. It can also be started by hand with `check` or `draft`. Releasing the draft stays a manual step
 
 Do not run `fastlane draft` yourself for a version whose tag will do it: Google Play takes each build number only once.
 
