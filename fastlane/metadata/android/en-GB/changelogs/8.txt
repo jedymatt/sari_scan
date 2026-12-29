@@ -1,0 +1,12 @@
+A fresh new look, and fewer taps at the counter.
+
+- New logo and warm coffee and gold colours
+- Products, Scan and Debts are now tabs
+- Add up items as you scan, and save the total as a debt
+- Payments start at the full balance, so settling up is quick
+- Tap an entry to correct or delete it, with Undo
+- Sort customers by biggest or oldest debt
+- Save products that have no barcode
+
+Works in both English and Cebuano.
+Naa sa English ug Binisaya.
