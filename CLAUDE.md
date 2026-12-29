@@ -60,10 +60,13 @@ Both `key.properties` and the keystore it names are gitignored, so **a fresh clo
 
 - `fastlane check` — build the bundle and validate it with Google Play, changing nothing
 - `fastlane draft` — build and upload the bundle and release notes as a draft production release
+- `fastlane screenshots` — retake all 21 store screenshots in about 3 minutes, uploading nothing
 - `fastlane listing validate_only:true` — validate the store text, icon, feature graphic and screenshots, changing nothing
 - `fastlane listing` — upload them and **send them for review at once**. Google rejects holding them back, so they go live once approved unless Managed publishing is on in the Play Console
 
 A draft reaches nobody until it is released in the Play Console. Release notes are in `fastlane/metadata/android/en-GB/changelogs/<build number>.txt`, 500 characters at most; add one for every build number.
+
+`fastlane screenshots` runs the app with made-up data (`fastlane/screenshots/demo_app.dart`) on a phone and two tablet emulators that it creates and deletes itself. It finds buttons by their English labels, so a renamed label needs the same change in `store_screenshots.rb`, where the captions, devices and steps are. It needs Google Chrome to draw the frames. Look at the new images before uploading, and upload them with the release that has the same design.
 
 The service account key is read from `~/.config/sari_scan/play-store-key.json`, or from the path in `SUPPLY_JSON_KEY`. It can publish to the store, so keep it out of this public repo.
 
