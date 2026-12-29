@@ -16,7 +16,7 @@ void main() {
   tearDown(resetDatabaseForTesting);
 
   testWidgets(
-      'the Mga Utang tab opens MgaUtangPage and back returns to Products',
+      'the Debts tab opens MgaUtangPage and back returns to Products',
       (tester) async {
     await tester.pumpWidget(MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -28,7 +28,7 @@ void main() {
     expect(find.byType(ProductsPage), findsOneWidget);
     expect(find.byType(MgaUtangPage), findsNothing);
 
-    await tester.tap(find.text('Mga Utang'));
+    await tester.tap(find.text('Debts'));
     await tester.pumpAndSettle();
 
     expect(find.byType(MgaUtangPage), findsOneWidget);

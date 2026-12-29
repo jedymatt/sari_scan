@@ -72,9 +72,9 @@ void main() {
     final id = await insertCustomer(Customer(name: 'Aling Rosa'));
     await _open(tester);
 
-    await _tap(tester, find.byTooltip('Utang: Aling Rosa'));
+    await _tap(tester, find.byTooltip('Debt: Aling Rosa'));
     await tester.enterText(find.byType(TextFormField).first, '50');
-    await _tap(tester, find.text('Save utang'));
+    await _tap(tester, find.text('Save debt'));
     expect(balanceOf(await queryEntries(id)), 50);
 
     await _tap(tester, find.text('Undo'));
@@ -84,9 +84,9 @@ void main() {
   testWidgets('the undo message goes away by itself', (tester) async {
     await insertCustomer(Customer(name: 'Aling Rosa'));
     await _open(tester);
-    await _tap(tester, find.byTooltip('Utang: Aling Rosa'));
+    await _tap(tester, find.byTooltip('Debt: Aling Rosa'));
     await tester.enterText(find.byType(TextFormField).first, '50');
-    await _tap(tester, find.text('Save utang'));
+    await _tap(tester, find.text('Save debt'));
     expect(find.text('Undo'), findsOneWidget);
 
     await tester.pump(const Duration(seconds: 9));

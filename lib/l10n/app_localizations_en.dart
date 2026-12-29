@@ -12,7 +12,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appTitle => 'Sari Scan';
 
   @override
-  String get mgaUtang => 'Mga Utang';
+  String get mgaUtang => 'Debts';
 
   @override
   String get settings => 'Settings';
@@ -98,13 +98,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noCustomersYet => 'No customers yet';
 
   @override
-  String get addFirstCustomer => 'Add a customer to start tracking utang';
+  String get addFirstCustomer => 'Add a customer to start tracking debts';
 
   @override
   String get searchCustomers => 'Search name or phone';
 
   @override
-  String get totalOutstanding => 'Total utang';
+  String get totalOutstanding => 'Total debt';
 
   @override
   String get trash => 'Trash';
@@ -174,7 +174,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String confirmDeleteCustomer(String name) {
-    return 'Delete $name and all their utang records? This can\'t be undone.';
+    return 'Delete $name and all their records? This can\'t be undone.';
   }
 
   @override
@@ -188,7 +188,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get noEntriesYet => 'No utang or bayad yet';
+  String get noEntriesYet => 'No debts or payments yet';
 
   @override
   String duplicateNameHint(String name) {
@@ -258,7 +258,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sortNewest => 'Newest';
 
   @override
-  String get sortBiggest => 'Biggest utang';
+  String get sortBiggest => 'Biggest debt';
 
   @override
   String noMatchFor(String query) {
@@ -293,19 +293,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get utang => 'Utang';
+  String get utang => 'Debt';
 
   @override
-  String get bayad => 'Bayad';
+  String get bayad => 'Payment';
 
   @override
   String utangFor(String name) {
-    return 'Utang: $name';
+    return 'Debt: $name';
   }
 
   @override
   String bayadFrom(String name) {
-    return 'Bayad: $name';
+    return 'Payment: $name';
   }
 
   @override
@@ -324,19 +324,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get saveUtang => 'Save utang';
+  String get saveUtang => 'Save debt';
 
   @override
-  String get saveBayad => 'Save bayad';
+  String get saveBayad => 'Save payment';
 
   @override
   String utangAdded(String amount) {
-    return 'Utang added: $amount';
+    return 'Debt added: $amount';
   }
 
   @override
   String bayadAdded(String amount) {
-    return 'Bayad added: $amount';
+    return 'Payment added: $amount';
   }
 
   @override
@@ -380,7 +380,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get openPhoneSettings => 'Open phone settings';
 
   @override
-  String get sortOldest => 'Oldest utang';
+  String get sortOldest => 'Oldest debt';
 
   @override
   String owingSince(String date) {
@@ -415,13 +415,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get listAsUtang => 'List as utang';
+  String get listAsUtang => 'List as debt';
 
   @override
   String get clearTotal => 'Clear total';
 
   @override
-  String get whoseUtang => 'Whose utang?';
+  String get whoseUtang => 'Whose debt?';
 
   @override
   String addOne(String name) {
@@ -446,5 +446,5 @@ class AppLocalizationsEn extends AppLocalizations {
   String get yourData => 'Your data';
 
   @override
-  String get savedOnPhone => 'Your products and utang are saved on this phone.';
+  String get savedOnPhone => 'Your products and debts are saved on this phone.';
 }

@@ -104,7 +104,7 @@ abstract class AppLocalizations {
   /// Credit tracking feature label (Filipino term)
   ///
   /// In en, this message translates to:
-  /// **'Mga Utang'**
+  /// **'Debts'**
   String get mgaUtang;
 
   /// Settings page title
@@ -254,7 +254,7 @@ abstract class AppLocalizations {
   /// Empty state subtitle
   ///
   /// In en, this message translates to:
-  /// **'Add a customer to start tracking utang'**
+  /// **'Add a customer to start tracking debts'**
   String get addFirstCustomer;
 
   /// Customer search hint
@@ -266,7 +266,7 @@ abstract class AppLocalizations {
   /// Label for total owed
   ///
   /// In en, this message translates to:
-  /// **'Total utang'**
+  /// **'Total debt'**
   String get totalOutstanding;
 
   /// Trash customers filter
@@ -386,7 +386,7 @@ abstract class AppLocalizations {
   /// Delete confirmation
   ///
   /// In en, this message translates to:
-  /// **'Delete {name} and all their utang records? This can\'t be undone.'**
+  /// **'Delete {name} and all their records? This can\'t be undone.'**
   String confirmDeleteCustomer(String name);
 
   /// Delete snackbar
@@ -404,7 +404,7 @@ abstract class AppLocalizations {
   /// Empty ledger state
   ///
   /// In en, this message translates to:
-  /// **'No utang or bayad yet'**
+  /// **'No debts or payments yet'**
   String get noEntriesYet;
 
   /// Soft, non-blocking suggestion shown when a new customer name matches an existing one
@@ -536,7 +536,7 @@ abstract class AppLocalizations {
   /// No description provided for @sortBiggest.
   ///
   /// In en, this message translates to:
-  /// **'Biggest utang'**
+  /// **'Biggest debt'**
   String get sortBiggest;
 
   /// No description provided for @noMatchFor.
@@ -590,25 +590,25 @@ abstract class AppLocalizations {
   /// No description provided for @utang.
   ///
   /// In en, this message translates to:
-  /// **'Utang'**
+  /// **'Debt'**
   String get utang;
 
   /// No description provided for @bayad.
   ///
   /// In en, this message translates to:
-  /// **'Bayad'**
+  /// **'Payment'**
   String get bayad;
 
   /// No description provided for @utangFor.
   ///
   /// In en, this message translates to:
-  /// **'Utang: {name}'**
+  /// **'Debt: {name}'**
   String utangFor(String name);
 
   /// No description provided for @bayadFrom.
   ///
   /// In en, this message translates to:
-  /// **'Bayad: {name}'**
+  /// **'Payment: {name}'**
   String bayadFrom(String name);
 
   /// No description provided for @paidInFull.
@@ -632,25 +632,25 @@ abstract class AppLocalizations {
   /// No description provided for @saveUtang.
   ///
   /// In en, this message translates to:
-  /// **'Save utang'**
+  /// **'Save debt'**
   String get saveUtang;
 
   /// No description provided for @saveBayad.
   ///
   /// In en, this message translates to:
-  /// **'Save bayad'**
+  /// **'Save payment'**
   String get saveBayad;
 
   /// No description provided for @utangAdded.
   ///
   /// In en, this message translates to:
-  /// **'Utang added: {amount}'**
+  /// **'Debt added: {amount}'**
   String utangAdded(String amount);
 
   /// No description provided for @bayadAdded.
   ///
   /// In en, this message translates to:
-  /// **'Bayad added: {amount}'**
+  /// **'Payment added: {amount}'**
   String bayadAdded(String amount);
 
   /// No description provided for @editEntry.
@@ -728,7 +728,7 @@ abstract class AppLocalizations {
   /// No description provided for @sortOldest.
   ///
   /// In en, this message translates to:
-  /// **'Oldest utang'**
+  /// **'Oldest debt'**
   String get sortOldest;
 
   /// No description provided for @owingSince.
@@ -770,7 +770,7 @@ abstract class AppLocalizations {
   /// No description provided for @listAsUtang.
   ///
   /// In en, this message translates to:
-  /// **'List as utang'**
+  /// **'List as debt'**
   String get listAsUtang;
 
   /// No description provided for @clearTotal.
@@ -782,7 +782,7 @@ abstract class AppLocalizations {
   /// No description provided for @whoseUtang.
   ///
   /// In en, this message translates to:
-  /// **'Whose utang?'**
+  /// **'Whose debt?'**
   String get whoseUtang;
 
   /// No description provided for @addOne.
@@ -824,7 +824,7 @@ abstract class AppLocalizations {
   /// No description provided for @savedOnPhone.
   ///
   /// In en, this message translates to:
-  /// **'Your products and utang are saved on this phone.'**
+  /// **'Your products and debts are saved on this phone.'**
   String get savedOnPhone;
 }
 

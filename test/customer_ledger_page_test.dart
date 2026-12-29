@@ -32,7 +32,7 @@ void main() {
   testWidgets('a mistyped amount can be corrected', (tester) async {
     await openEntry(tester);
     await tester.enterText(find.byType(TextFormField).first, '50');
-    await tester.tap(find.text('Save utang'));
+    await tester.tap(find.text('Save debt'));
     await tester.pumpAndSettle();
 
     expect(find.text('+₱50.00'), findsOneWidget);

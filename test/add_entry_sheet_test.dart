@@ -95,7 +95,7 @@ void main() {
     await tester.enterText(find.byType(TextFormField).first, '100');
     await tester.pump();
     expect(find.text('Balance after: ₱114.50'), findsOneWidget);
-    await tester.tap(find.text('Save bayad'));
+    await tester.tap(find.text('Save payment'));
     await tester.pumpAndSettle();
     expect(saved?.amount, 100);
   });
@@ -103,7 +103,7 @@ void main() {
   testWidgets('a bayad starts empty when nothing is owed', (tester) async {
     await tester.pumpWidget(
         _wrap(const AddEntryForm(type: UtangType.payment, onSave: _ignore)));
-    await tester.tap(find.text('Save bayad'));
+    await tester.tap(find.text('Save payment'));
     await tester.pump();
     expect(find.text('Please enter an amount'), findsOneWidget);
   });

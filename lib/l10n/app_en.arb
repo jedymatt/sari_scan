@@ -4,7 +4,7 @@
   "@appTitle": {
     "description": "The title of the application"
   },
-  "mgaUtang": "Mga Utang",
+  "mgaUtang": "Debts",
   "@mgaUtang": {
     "description": "Credit tracking feature label (Filipino term)"
   },
@@ -114,7 +114,7 @@
   "@noCustomersYet": {
     "description": "Empty state title for customer list"
   },
-  "addFirstCustomer": "Add a customer to start tracking utang",
+  "addFirstCustomer": "Add a customer to start tracking debts",
   "@addFirstCustomer": {
     "description": "Empty state subtitle"
   },
@@ -122,7 +122,7 @@
   "@searchCustomers": {
     "description": "Customer search hint"
   },
-  "totalOutstanding": "Total utang",
+  "totalOutstanding": "Total debt",
   "@totalOutstanding": {
     "description": "Label for total owed"
   },
@@ -207,7 +207,7 @@
   "@noTrashedCustomers": {
     "description": "Empty state for the trash tab"
   },
-  "confirmDeleteCustomer": "Delete {name} and all their utang records? This can't be undone.",
+  "confirmDeleteCustomer": "Delete {name} and all their records? This can't be undone.",
   "@confirmDeleteCustomer": {
     "description": "Delete confirmation",
     "placeholders": {
@@ -234,7 +234,7 @@
       }
     }
   },
-  "noEntriesYet": "No utang or bayad yet",
+  "noEntriesYet": "No debts or payments yet",
   "@noEntriesYet": {
     "description": "Empty ledger state"
   },
@@ -274,7 +274,7 @@
   "sort": "Sort",
   "sortByName": "A-Z",
   "sortNewest": "Newest",
-  "sortBiggest": "Biggest utang",
+  "sortBiggest": "Biggest debt",
   "noMatchFor": "No match for \"{query}\"",
   "@noMatchFor": {
     "placeholders": {
@@ -311,9 +311,9 @@
       }
     }
   },
-  "utang": "Utang",
-  "bayad": "Bayad",
-  "utangFor": "Utang: {name}",
+  "utang": "Debt",
+  "bayad": "Payment",
+  "utangFor": "Debt: {name}",
   "@utangFor": {
     "placeholders": {
       "name": {
@@ -321,7 +321,7 @@
       }
     }
   },
-  "bayadFrom": "Bayad: {name}",
+  "bayadFrom": "Payment: {name}",
   "@bayadFrom": {
     "placeholders": {
       "name": {
@@ -353,9 +353,9 @@
       }
     }
   },
-  "saveUtang": "Save utang",
-  "saveBayad": "Save bayad",
-  "utangAdded": "Utang added: {amount}",
+  "saveUtang": "Save debt",
+  "saveBayad": "Save payment",
+  "utangAdded": "Debt added: {amount}",
   "@utangAdded": {
     "placeholders": {
       "amount": {
@@ -363,7 +363,7 @@
       }
     }
   },
-  "bayadAdded": "Bayad added: {amount}",
+  "bayadAdded": "Payment added: {amount}",
   "@bayadAdded": {
     "placeholders": {
       "amount": {
@@ -400,7 +400,7 @@
   "discard": "Discard",
   "keepEditing": "Keep editing",
   "openPhoneSettings": "Open phone settings",
-  "sortOldest": "Oldest utang",
+  "sortOldest": "Oldest debt",
   "owingSince": "Since {date}",
   "@owingSince": {
     "placeholders": {
@@ -435,9 +435,9 @@
       }
     }
   },
-  "listAsUtang": "List as utang",
+  "listAsUtang": "List as debt",
   "clearTotal": "Clear total",
-  "whoseUtang": "Whose utang?",
+  "whoseUtang": "Whose debt?",
   "addOne": "Add one {name}",
   "@addOne": {
     "placeholders": {
@@ -458,5 +458,5 @@
   "leave": "Leave",
   "stay": "Stay",
   "yourData": "Your data",
-  "savedOnPhone": "Your products and utang are saved on this phone."
+  "savedOnPhone": "Your products and debts are saved on this phone."
 }

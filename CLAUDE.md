@@ -80,7 +80,7 @@ Pages call database functions directly from `lib/db.dart`. The database layer ex
 - `lib/core/crimped_border.dart` — `CrimpedBorder`, the zigzag snack-pack edge used by app bars and panels
 - `lib/core/date_format.dart` — Locale-aware `entryDateFormat()` / `entryTimeFormat()` for ledger entries
 - `lib/core/trash.dart` — `trashRetention` (30 days) and pure `daysUntilPurge()`
-- `lib/l10n/` — Internationalization; edit `app_en.arb` / `app_ceb.arb`, the `.dart` files are generated
+- `lib/l10n/` — Internationalization; English uses "Debts", "Debt" and "Payment" where Cebuano uses Mga Utang, utang and bayad; edit `app_en.arb` / `app_ceb.arb`, the `.dart` files are generated
 - `lib/core/amount.dart` — `parseAmount()` and friends, shared by price and utang fields
 - `lib/core/search.dart` — `searchItems()`, the in-memory search behind both lists
 - `lib/core/feedback.dart` — `showMessage()` (snackbar with optional Undo), `trySave()`, `runUndo()`
