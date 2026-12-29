@@ -1,0 +1,76 @@
+name: Google Play
+
+# Never releases anything: a draft reaches nobody until it is released in the
+# Play Console.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      lane:
+        description: "check: only validate. draft: upload a draft release"
+        type: choice
+        options: [check, draft]
+        default: check
+
+permissions:
+  contents: read
+
+concurrency: google-play
+
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
+  upload:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # Holds the secrets, and only gives them to master and version tags.
+    environment: google-play
+    env:
+      FASTLANE_HIDE_GITHUB_ISSUES: "1"
+      FASTLANE_OPT_OUT_USAGE: "1"
+      FASTLANE_SKIP_UPDATE_CHECK: "1"
+      LC_ALL: en_US.UTF-8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check that the tag matches the app version
+        if: github.ref_type == 'tag'
+        run: |
+          version="v$(sed -n 's/^version: //p' pubspec.yaml)"
+          if [ "$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but pubspec.yaml says $version."
+            exit 1
+          fi
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version-file: .fvmrc
+          cache: true
+      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
+        with:
+          ruby-version: "4.0"
+          bundler-cache: true
+      - run: flutter pub get --enforce-lockfile
+      - name: Write the signing and Google Play keys
+        env:
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          KEY_PROPERTIES: ${{ secrets.KEY_PROPERTIES }}
+          PLAY_STORE_KEY: ${{ secrets.PLAY_STORE_KEY }}
+        run: |
+          umask 077
+          printf '%s' "$UPLOAD_KEYSTORE_BASE64" | base64 --decode > android/upload-keystore.jks
+          printf '%s\n' "$KEY_PROPERTIES" > android/key.properties
+          printf '%s' "$PLAY_STORE_KEY" > "$RUNNER_TEMP/play-store-key.json"
+          echo "SUPPLY_JSON_KEY=$RUNNER_TEMP/play-store-key.json" >> "$GITHUB_ENV"
+      - name: Run fastlane
+        env:
+          LANE: ${{ inputs.lane || 'draft' }}
+        run: bundle exec fastlane "$LANE"

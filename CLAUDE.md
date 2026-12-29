@@ -70,6 +70,15 @@ A draft reaches nobody until it is released in the Play Console. Release notes a
 
 The service account key is read from `~/.config/sari_scan/play-store-key.json`, or from the path in `SUPPLY_JSON_KEY`. It can publish to the store, so keep it out of this public repo.
 
+## GitHub Actions
+
+- `.github/workflows/test.yml` — analysis and tests, on every pull request and on `master`
+- `.github/workflows/google-play.yml` — runs the tests, then `fastlane draft` when a tag such as `v1.4.0+10` is pushed. It can also be started by hand with `check` or `draft`. Releasing the draft stays a manual step
+
+Do not run `fastlane draft` yourself for a version whose tag will do it: Google Play takes each build number only once.
+
+The signing key, `key.properties` and the Play Store key are secrets of the `google-play` environment (`UPLOAD_KEYSTORE_BASE64`, `KEY_PROPERTIES`, `PLAY_STORE_KEY`), which only `master` and `v*` tags may use. Actions are pinned to a commit because they run beside those secrets. CI uses the Flutter version in `.fvmrc` and the fastlane version in `Gemfile.lock`; change `.fvmrc` when you upgrade Flutter.
+
 ## Architecture
 
 **No state management library** — uses StatefulWidget with setState directly. No dependency injection or repository pattern.
