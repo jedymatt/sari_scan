@@ -112,6 +112,7 @@
   "showOlderEntries": "Ipakita ang karaan ({count})",
   "openNamed": "Ablihi si {name}",
   "total": "Total",
+  "pickCustomer": "I-tap ang customer aron makita ang utang",
   "howMany": "Pila kabuok?",
   "done": "Human na",
   "itemCount": "{count} ka butang",

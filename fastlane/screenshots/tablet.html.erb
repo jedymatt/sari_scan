@@ -1,0 +1,33 @@
+<%
+  # The tablet stands on a counter, with its whole screen in view.
+  counter_y = 1240
+%>
+<!DOCTYPE html>
+<meta charset="utf-8">
+<style>
+  * { margin: 0; box-sizing: border-box; }
+  body {
+    position: relative; overflow: hidden;
+    width: <%= width %>px; height: <%= height %>px;
+    background: <%= colors[:background] %>;
+    font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  svg { position: absolute; top: 0; left: 0; }
+  h1 {
+    position: absolute;
+    font-weight: 800; line-height: 1.06; letter-spacing: -.025em;
+    white-space: pre-line;
+  }
+  .device {
+    position: absolute;
+    background: <%= colors[:device] %>;
+    box-shadow: 0 30px 80px #0007;
+  }
+  img { display: block; width: 100%; }
+  h1 { left: 100px; top: 150px; font-size: 110px; color: <%= colors[:text] %>; }
+  .device { right: 80px; top: 130px; width: 1720px; padding: 28px; border-radius: 62px; }
+  img { border-radius: 34px; }
+</style>
+<svg width="<%= width %>" height="<%= height %>"><path fill="<%= colors[:edge] %>" d="<%= crimped_line.call(width, counter_y) %>V<%= height %>H0Z"/></svg>
+<h1><%= shot.caption %></h1>
+<div class="device"><img src="file://<%= screenshot %>"></div>

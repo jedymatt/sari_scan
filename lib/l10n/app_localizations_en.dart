@@ -409,6 +409,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get total => 'Total';
 
   @override
+  String get pickCustomer => 'Tap a customer to see their debts';
+
+  @override
   String get howMany => 'How many?';
 
   @override

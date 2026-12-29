@@ -5,12 +5,14 @@ require_relative "shell"
 
 # Makes the framed Google Play screenshots from the running app.
 class StoreScreenshots
-  # +framed_width+, +bezel+ and +corner_radius+ are how the device is drawn on
-  # the finished image.
-  Device = Struct.new(:name, :width, :height, :density, :framed_width, :bezel, :corner_radius, keyword_init: true) do
+  # +style+ picks the layout of the finished images, and which shots to make.
+  Device = Struct.new(:name, :width, :height, :density, :style, keyword_init: true) do
     def folder = File.join(BUILD, name)
   end
-  Shot = Struct.new(:name, :caption, :theme, keyword_init: true)
+  # +placement+ is which edge of the image a phone runs off, so the part of the
+  # screen that the caption is about stays in view.
+  Shot = Struct.new(:screen, :caption, :colors, :placement, keyword_init: true)
+  Style = Struct.new(:width, :height, :template, :shots, keyword_init: true)
 
   HERE = __dir__
   PROJECT = File.expand_path("../..", HERE)
@@ -21,33 +23,45 @@ class StoreScreenshots
 
   # The names are the folders that Google Play uploads read from.
   DEVICES = [
-    Device.new(name: "phoneScreenshots", width: 1080, height: 2400, density: 420,
-               framed_width: 860, bezel: 16, corner_radius: 60),
-    Device.new(name: "sevenInchScreenshots", width: 1200, height: 1920, density: 320,
-               framed_width: 1160, bezel: 22, corner_radius: 34),
-    Device.new(name: "tenInchScreenshots", width: 1600, height: 2560, density: 320,
-               framed_width: 1160, bezel: 22, corner_radius: 34)
+    Device.new(name: "phoneScreenshots", width: 1080, height: 2400, density: 420, style: :phone),
+    Device.new(name: "sevenInchScreenshots", width: 1920, height: 1200, density: 320, style: :tablet),
+    Device.new(name: "tenInchScreenshots", width: 2560, height: 1600, density: 320, style: :tablet)
   ].freeze
   # Away from 5554, where an emulator that is already open would be.
   FIRST_PORT = 5580
   # How long Android may show its green "camera in use" badge.
   CAMERA_BADGE_SECONDS = 10
 
-  SHOTS = [
-    Shot.new(name: "1-scan", caption: "Scan it.\nSee the price.", theme: :light),
-    Shot.new(name: "2-running-total", caption: "Add it up\nas you scan", theme: :light),
-    Shot.new(name: "3-products", caption: "All your prices\nin one place", theme: :light),
-    Shot.new(name: "4-debts", caption: "Know who\nowes you", theme: :light),
-    Shot.new(name: "5-ledger", caption: "Every debt and\npayment, listed", theme: :light),
-    Shot.new(name: "6-payment", caption: "Settle up\nin seconds", theme: :light),
-    Shot.new(name: "7-dark-mode", caption: "Easy on the eyes\nat night", theme: :dark)
-  ].freeze
-
-  WIDTH = 1440
-  HEIGHT = 2560
+  # +edge+ is the crimped part: the band on a phone image, the counter that a
+  # tablet stands on.
   COLORS = {
-    light: { band: "#5A3020", background: "#F3B95F", text: "#FFF6E8", device: "#1D120C" },
-    dark: { band: "#3F2519", background: "#1A1411", text: "#F2E6DA", device: "#5A4436" }
+    coffee: { background: "#5A3020", edge: "#F3B95F", text: "#FFF6E8", device: "#1D120C" },
+    gold: { background: "#F3B95F", edge: "#5A3020", text: "#3A1D12", device: "#1D120C" },
+    cream: { background: "#F2E3CB", edge: "#5A3020", text: "#5A3020", device: "#1D120C" },
+    brick: { background: "#A33527", edge: "#F2E3CB", text: "#FFF6E8", device: "#1D120C" },
+    blue: { background: "#31627F", edge: "#F2E3CB", text: "#FFF6E8", device: "#1D120C" },
+    night: { background: "#1A1411", edge: "#3F2519", text: "#F2E6DA", device: "#5A4436" }
+  }.freeze
+
+  PHONE_SHOTS = [
+    Shot.new(screen: "scan", caption: "Scan it.\nSee the price.", colors: :coffee, placement: :bottom),
+    Shot.new(screen: "running-total", caption: "Add it up\nas you scan", colors: :gold, placement: :top),
+    Shot.new(screen: "products", caption: "All your prices\nin one place", colors: :cream, placement: :bottom),
+    Shot.new(screen: "debts", caption: "Know who\nowes you", colors: :brick, placement: :top),
+    Shot.new(screen: "ledger", caption: "Every debt and\npayment, listed", colors: :coffee, placement: :bottom),
+    Shot.new(screen: "payment", caption: "Full balance,\nalready filled in", colors: :blue, placement: :bottom),
+    Shot.new(screen: "dark-mode", caption: "Easy on the\neyes at night", colors: :night, placement: :bottom)
+  ].freeze
+  TABLET_SHOTS = [
+    Shot.new(screen: "ledger", caption: "Customers\nand their\ndebts, side\nby side", colors: :coffee),
+    Shot.new(screen: "products", caption: "Twice the\nprices on\none screen", colors: :cream),
+    Shot.new(screen: "running-total", caption: "Scan and\nadd up at\nthe counter", colors: :gold),
+    Shot.new(screen: "payment", caption: "Settle up\nwithout\nleaving\nthe list", colors: :blue),
+    Shot.new(screen: "dark-mode", caption: "Easy on\nthe eyes\nat night", colors: :night)
+  ].freeze
+  STYLES = {
+    phone: Style.new(width: 1440, height: 2560, template: "phone.html.erb", shots: PHONE_SHOTS),
+    tablet: Style.new(width: 2560, height: 1440, template: "tablet.html.erb", shots: TABLET_SHOTS)
   }.freeze
 
   def make
@@ -57,7 +71,7 @@ class StoreScreenshots
     prepare_folders
     in_parallel([method(:build_app), method(:draw_packs)], &:call)
     in_parallel(DEVICES.each_with_index.to_a) { |device, index| photograph(device, FIRST_PORT + 2 * index) }
-    in_parallel(DEVICES) { |device| SHOTS.each { |shot| frame(device, shot) } }
+    in_parallel(DEVICES) { |device| frame_all(device) }
     replace_store_images
   end
 
@@ -114,23 +128,24 @@ class StoreScreenshots
 
   def photograph_lists(emulator, device)
     emulator.wait_for("Banana Chips 100g")
-    emulator.capture(raw(device, "3-products"))
+    emulator.capture(raw(device, "products"))
     emulator.tap("Debts")
     emulator.wait_for("Aling Rosa")
-    emulator.capture(raw(device, "4-debts"))
-    emulator.use_dark_mode(true)
-    emulator.capture(raw(device, "7-dark-mode"))
-    emulator.use_dark_mode(false)
+    emulator.capture(raw(device, "debts"))
   end
 
   def photograph_ledger(emulator, device)
     emulator.tap("Aling Rosa")
     emulator.wait_for("Sardines, noodles")
-    emulator.capture(raw(device, "5-ledger"))
+    emulator.capture(raw(device, "ledger"))
+    emulator.use_dark_mode(true)
+    emulator.capture(raw(device, "dark-mode"))
+    emulator.use_dark_mode(false)
     emulator.tap("Payment")
     emulator.wait_for("Payment: Aling Rosa")
-    emulator.capture(raw(device, "6-payment"))
-    # Closes the keyboard, the form and then the ledger.
+    emulator.capture(raw(device, "payment"))
+    # Closes the keyboard, the form and then the ledger. A tablet, where the
+    # ledger is beside the list, goes back to Products instead.
     3.times { emulator.go_back }
   end
 
@@ -139,7 +154,7 @@ class StoreScreenshots
     emulator.walk_to_picture
     emulator.wait_for("Banana Chips 100g")
     sleep CAMERA_BADGE_SECONDS
-    emulator.capture(raw(device, "1-scan"))
+    emulator.capture(raw(device, "scan"))
     emulator.tap("Add one Banana Chips 100g")
 
     emulator.show_to_camera(pack("instant-coffee"))
@@ -150,35 +165,42 @@ class StoreScreenshots
     emulator.wait_for("Instant Noodles, Chicken")
     emulator.tap("Add one Instant Noodles, Chicken")
     emulator.wait_for("4 items")
-    emulator.capture(raw(device, "2-running-total"))
+    emulator.capture(raw(device, "running-total"))
   end
 
-  def raw(device, shot_name) = "#{device.folder}/#{shot_name}.png"
+  def raw(device, screen) = "#{device.folder}/#{screen}.png"
 
-  def frame(device, shot)
-    page = "#{device.folder}/framed/#{shot.name}.html"
-    template = ERB.new(File.read("#{HERE}/frame.html.erb"))
-    File.write(page, template.result_with_hash(
-                       device: device, shot: shot, colors: COLORS.fetch(shot.theme),
-                       width: WIDTH, height: HEIGHT, crimped_band: crimped_band,
-                       screenshot: raw(device, shot.name)
-                     ))
-    render(page, "#{device.folder}/framed/#{shot.name}.png", size: [WIDTH, HEIGHT])
+  # Numbered, because Google Play shows them in the order of their names.
+  def frame_all(device)
+    style = STYLES.fetch(device.style)
+    style.shots.each.with_index(1) do |shot, position|
+      png = "#{device.folder}/framed/#{position}-#{shot.screen}.png"
+      page = png.sub(/png\z/, "html")
+      File.write(page, fill_template(style, shot, raw(device, shot.screen)))
+      render(page, png, size: [style.width, style.height])
+    end
   end
 
-  # The same soft zigzag as the app's own headers, as an SVG path.
-  def crimped_band
-    teeth = 18
-    base = 880
-    depth = 30
+  def fill_template(style, shot, screenshot)
+    ERB.new(File.read("#{HERE}/#{style.template}")).result_with_hash(
+      width: style.width, height: style.height, shot: shot, screenshot: screenshot,
+      colors: COLORS.fetch(shot.colors), crimped_line: method(:crimped_line)
+    )
+  end
+
+  # The same soft zigzag as the app's own headers, as the start of an SVG path.
+  def crimped_line(width, base)
+    tooth_width = 90.0
+    depth = 34
     softness = 0.32
-    points = (0..2 * teeth).map { |i| [WIDTH * i / (2.0 * teeth), base + (i.odd? ? depth : 0)] }
+    corner_count = 2 * (width / tooth_width).round
+    points = (0..corner_count).map { |i| [width * i / corner_count.to_f, base - (i.odd? ? depth : 0)] }
     curves = points.each_cons(3).map do |before, corner, after|
       from = toward(corner, before, softness)
       to = toward(corner, after, softness)
       "L#{from.join(' ')}Q#{corner.join(' ')} #{to.join(' ')}"
     end
-    "M0 0V#{base}#{curves.join}L#{WIDTH} #{base}V0Z"
+    "M0 #{base}#{curves.join}L#{width} #{base}"
   end
 
   def toward(start, target, share)

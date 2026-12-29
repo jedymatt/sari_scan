@@ -767,6 +767,12 @@ abstract class AppLocalizations {
   /// **'Total'**
   String get total;
 
+  /// No description provided for @pickCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a customer to see their debts'**
+  String get pickCustomer;
+
   /// No description provided for @howMany.
   ///
   /// In en, this message translates to:

@@ -14,6 +14,7 @@ import 'package:sari_scan/core/currency.dart';
 import 'package:sari_scan/core/date_format.dart';
 import 'package:sari_scan/core/feedback.dart';
 import 'package:sari_scan/core/motion.dart';
+import 'package:sari_scan/core/screen_size.dart';
 import 'package:sari_scan/core/search.dart';
 import 'package:sari_scan/core/trash.dart';
 import 'package:sari_scan/db.dart';
@@ -38,11 +39,18 @@ class MgaUtangPage extends StatefulWidget {
 
 class _MgaUtangPageState extends State<MgaUtangPage>
     with SingleTickerProviderStateMixin, ChangeHighlight {
+  static const _listFlex = 2;
+  static const _ledgerFlex = 3;
+
   final _searchController = TextEditingController();
   final _scrollController = ScrollController();
   List<CustomerWithBalance>? _customers;
   bool _loadFailed = false;
   _CustomerSort _sort = _CustomerSort.biggest;
+
+  /// Whose ledger is beside the list, on a screen with room for both.
+  int? _selectedId;
+  int _ledgerRefreshToken = 0;
 
   @override
   void initState() {
@@ -78,6 +86,7 @@ class _MgaUtangPageState extends State<MgaUtangPage>
       setState(() {
         _customers = customers;
         _loadFailed = false;
+        _ledgerRefreshToken++;
       });
       if (before != null) _highlightChange(before, customers);
     } catch (error, stack) {
@@ -134,7 +143,24 @@ class _MgaUtangPageState extends State<MgaUtangPage>
     await _openLedger(id);
   }
 
+  void _select(int customerId) {
+    if (customerId == _selectedId) return;
+    FocusScope.of(context).unfocus();
+    // Its undo may belong to the ledger that is about to close.
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    setState(() => _selectedId = customerId);
+  }
+
+  void _onSelectedTrashed(Customer customer) {
+    setState(() => _selectedId = null);
+    _onLedgerClosed(customer);
+  }
+
   Future<void> _openLedger(int customerId) async {
+    if (hasRoomForTwoColumns(context)) {
+      _select(customerId);
+      return _load();
+    }
     final trashed = await Navigator.of(context).push<Customer>(
       MaterialPageRoute(
         builder: (context) => CustomerLedgerPage(customerId: customerId),
@@ -183,7 +209,45 @@ class _MgaUtangPageState extends State<MgaUtangPage>
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final hasCustomers = _customers?.isNotEmpty ?? false;
+    if (!hasCustomers || !hasRoomForTwoColumns(context)) {
+      return _buildListPage(l10n);
+    }
 
+    return Scaffold(
+      body: Row(
+        children: [
+          Expanded(flex: _listFlex, child: _buildListPage(l10n)),
+          const VerticalDivider(width: 1),
+          Expanded(flex: _ledgerFlex, child: _buildSelectedLedger(l10n)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSelectedLedger(AppLocalizations l10n) {
+    final selectedId = _selectedId;
+    if (selectedId == null) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: EmptyState(
+          icon: Icons.person_outline,
+          title: l10n.pickCustomer,
+        ),
+      );
+    }
+    return CustomerLedgerPage.beside(
+      key: ValueKey(selectedId),
+      customerId: selectedId,
+      pane: LedgerPane(
+        refreshToken: _ledgerRefreshToken,
+        onChanged: _load,
+        onTrashed: _onSelectedTrashed,
+      ),
+    );
+  }
+
+  Widget _buildListPage(AppLocalizations l10n) {
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.mgaUtang),
@@ -251,8 +315,7 @@ class _MgaUtangPageState extends State<MgaUtangPage>
           SliverToBoxAdapter(child: _buildSummary(l10n, customers)),
         SliverList.builder(
           itemCount: visible.length,
-          itemBuilder: (context, index) =>
-              _buildExpandingRow(l10n, visible[index]),
+          itemBuilder: (context, index) => _buildCustomer(l10n, visible[index]),
           findChildIndexCallback: (key) => _findRowIndex(visible, key),
         ),
         const SliverPadding(padding: EdgeInsets.only(bottom: 24)),
@@ -328,6 +391,19 @@ class _MgaUtangPageState extends State<MgaUtangPage>
     return item.customer.phone;
   }
 
+  Widget _buildCustomer(AppLocalizations l10n, CustomerWithBalance item) {
+    if (!hasRoomForTwoColumns(context)) return _buildExpandingRow(l10n, item);
+
+    final customerId = item.customer.id!;
+    return KeyedSubtree(
+      key: ValueKey(customerId),
+      child: highlightable(
+        id: customerId,
+        row: _buildRow(l10n, item, onTap: () => _select(customerId)),
+      ),
+    );
+  }
+
   /// A row that grows into the customer's ledger, and shrinks back into place.
   Widget _buildExpandingRow(AppLocalizations l10n, CustomerWithBalance item) {
     final customerId = item.customer.id!;
@@ -389,6 +465,8 @@ class _MgaUtangPageState extends State<MgaUtangPage>
       title: item.customer.name,
       subtitle: _describeActivity(l10n, item),
       amount: BalanceText(item.balance),
+      isSelected:
+          item.customer.id == _selectedId && hasRoomForTwoColumns(context),
       action: IconButton.filledTonal(
         tooltip: l10n.utangFor(item.customer.name),
         onPressed: () => _addUtang(item),

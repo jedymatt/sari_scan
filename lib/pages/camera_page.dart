@@ -28,8 +28,9 @@ import 'package:sari_scan/pages/running_total_sheet.dart';
 const _dismissedCooldown = Duration(seconds: 1);
 
 /// A product card with a one-line name at the normal text size.
-const _usualCardHeight = 234.0;
-const _minScanWindowHeight = 160.0;
+const _usualCardHeight = 222.0;
+const _minBracketAreaHeight = 160.0;
+const _cardOnSideWidth = 720.0;
 
 /// From the brackets to the title bar, the card and the sides of the screen.
 const _bracketInset = 24.0;
@@ -258,25 +259,42 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
         bottomNavigationBar: RunningTotalBar(total: _total, onTap: _openTotal),
         body: LayoutBuilder(
           builder: (context, constraints) => _buildScanner(
-            _scanWindowIn(
+            _bracketAreaIn(
               constraints.biggest,
               topInset: MediaQuery.paddingOf(context).top,
             ),
+            cardAlignment: _hasCardOnSide(constraints.biggest)
+                ? Alignment.bottomRight
+                : Alignment.bottomCenter,
           ),
         ),
       ),
     );
   }
 
-  /// Fills the space between the title bar and a usual product card.
-  Rect _scanWindowIn(Size size, {required double topInset}) {
+  /// The space that the title bar and a usual product card leave. Only a guide
+  /// for aiming: a barcode is read anywhere on screen, as it would be ignored
+  /// for sticking out even a little.
+  Rect _bracketAreaIn(Size size, {required double topInset}) {
     final top = topInset + _TopBar.height;
+    if (_hasCardOnSide(size)) {
+      return Rect.fromLTRB(
+          0, top, size.width - ScanResultCard.outerWidth, size.height);
+    }
     final bottom = size.height - _usualCardHeight - ScanResultCard.bottomMargin;
     return Rect.fromLTWH(
-        0, top, size.width, max(bottom - top, _minScanWindowHeight));
+        0, top, size.width, max(bottom - top, _minBracketAreaHeight));
   }
 
-  Widget _buildScanner(Rect scanWindow) {
+  /// A wide, short screen has too little height for the card to be below the
+  /// brackets.
+  static bool _hasCardOnSide(Size size) =>
+      size.width >= _cardOnSideWidth && size.width > size.height;
+
+  Widget _buildScanner(
+    Rect bracketArea, {
+    required Alignment cardAlignment,
+  }) {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Stack(
@@ -285,7 +303,6 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
         MobileScanner(
           controller: _camera,
           fit: BoxFit.cover,
-          scanWindow: scanWindow,
           errorBuilder: (context, error) => _CameraError(
             error: error,
             onRetry: _startCamera,
@@ -299,7 +316,7 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
             fit: StackFit.expand,
             children: [
               Positioned.fromRect(
-                rect: scanWindow.deflate(_bracketInset),
+                rect: bracketArea.deflate(_bracketInset),
                 // The dark edge keeps gold visible on white packaging.
                 child: IgnorePointer(
                   child: SnapOnFound(
@@ -323,7 +340,7 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
                 ),
               ),
               Align(
-                alignment: Alignment.bottomCenter,
+                alignment: cardAlignment,
                 child: SafeArea(
                   top: false,
                   child: _AnimatedResult(

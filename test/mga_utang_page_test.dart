@@ -8,6 +8,8 @@ import 'package:sari_scan/models.dart';
 import 'package:sari_scan/pages/mga_utang/customer_ledger_page.dart';
 import 'package:sari_scan/pages/mga_utang/mga_utang_page.dart';
 
+import 'phone_screen.dart';
+
 Widget _wrap(Widget child) => MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
@@ -25,6 +27,7 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
+  usePhoneScreen();
   setUp(() {
     setDatabaseForTesting(AppDatabase.forTesting(NativeDatabase.memory()));
   });

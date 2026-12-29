@@ -8,6 +8,7 @@ import 'package:sari_scan/components/delayed_spinner.dart';
 import 'package:sari_scan/components/search_field.dart';
 import 'package:sari_scan/components/settings_button.dart';
 import 'package:sari_scan/components/sort_button.dart';
+import 'package:sari_scan/core/screen_size.dart';
 import 'package:sari_scan/core/search.dart';
 import 'package:sari_scan/db.dart';
 import 'package:sari_scan/l10n/app_localizations.dart';
@@ -193,24 +194,43 @@ class _ProductsPageState extends State<ProductsPage>
   }
 
   Widget _buildList(AppLocalizations l10n, List<Product> products) {
+    final columnCount = hasRoomForTwoColumns(context) ? 2 : 1;
+
     return ListView.builder(
       controller: _scrollController,
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.only(bottom: 24),
-      itemCount: products.length,
+      itemCount: (products.length / columnCount).ceil(),
       itemBuilder: (context, index) {
-        final product = products[index];
-        return highlightable(
-          id: product.id!,
-          row: RecordRow(
-            title: product.name,
-            subtitle:
-                product.barcode.isEmpty ? l10n.noBarcode : product.barcode,
-            amount: PriceTag(product.price),
-            onTap: () => _edit(product),
-          ),
-        );
+        if (columnCount == 1) return _buildRow(l10n, products[index]);
+        return _buildPair(l10n, products.skip(index * 2).take(2).toList());
       },
+    );
+  }
+
+  Widget _buildPair(AppLocalizations l10n, List<Product> pair) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: _buildRow(l10n, pair.first)),
+        Expanded(
+          child: pair.length == 1
+              ? const SizedBox.shrink()
+              : _buildRow(l10n, pair.last),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRow(AppLocalizations l10n, Product product) {
+    return highlightable(
+      id: product.id!,
+      row: RecordRow(
+        title: product.name,
+        subtitle: product.barcode.isEmpty ? l10n.noBarcode : product.barcode,
+        amount: PriceTag(product.price),
+        onTap: () => _edit(product),
+      ),
     );
   }
 
