@@ -1,5 +1,5 @@
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sari_scan/components/brand/record_row.dart';
 import 'package:sari_scan/core/brand_theme.dart';

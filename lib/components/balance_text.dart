@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sari_scan/core/currency.dart';
 import 'package:sari_scan/l10n/app_localizations.dart';
 

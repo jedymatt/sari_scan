@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A spinner that stays hidden at first, because most loads finish before it
 /// could be seen as more than a flash.

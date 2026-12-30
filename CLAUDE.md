@@ -188,7 +188,7 @@ Motion shows what changed and never delays a tap. Take durations and the curve f
 - `ChangeHighlight` tints the one row that a reload added or changed, on Products, Mga Utang and the ledger.
 - Nothing may move under a finger. `RunningTotalBar` is on the scan page even while empty, so the first item does not push the result card up, and the customer picker fills its sheet, so that a quick second tap cannot hit something else.
 - A customer row grows into its ledger with `OpenContainer` from the `animations` package. It has no back gesture preview, always fills the screen, and leaves a blank row if it closes without animating, so use it only from a list row to a full page, and never with animations off. Look up current data in `closedBuilder`, which is kept from when the page opened.
-- `animations` stays on 2.x while the app imports `flutter/material.dart`; 3.0.0 needs `material_ui`.
+- Import `material_ui` and `cupertino_ui`, never `flutter/material.dart` or `flutter/cupertino.dart`, which are deprecated. `animations` 3.x needs `material_ui`.
 - No looping animations: they repaint constantly and hang `pumpAndSettle` in tests.
 
 ### Navigation

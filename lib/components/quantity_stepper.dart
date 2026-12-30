@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sari_scan/l10n/app_localizations.dart';
 
 /// Changes how many of a product are in the running total. Tapping the count
