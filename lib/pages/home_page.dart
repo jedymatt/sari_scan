@@ -1,5 +1,5 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
+import 'package:material_ui/material_ui.dart';
 import 'package:sari_scan/components/brand/thumb_bar.dart';
 import 'package:sari_scan/core/motion.dart';
 import 'package:sari_scan/l10n/app_localizations.dart';

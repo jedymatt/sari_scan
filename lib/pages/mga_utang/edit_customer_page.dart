@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sari_scan/components/discard_guard.dart';
 import 'package:sari_scan/components/reveal.dart';
 import 'package:sari_scan/core/feedback.dart';

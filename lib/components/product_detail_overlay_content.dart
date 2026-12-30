@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sari_scan/components/brand/price_tag.dart';
 import 'package:sari_scan/components/quantity_stepper.dart';
 import 'package:sari_scan/components/scan_result_card.dart';

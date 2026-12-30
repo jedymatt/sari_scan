@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sari_scan/components/balance_text.dart';
 import 'package:sari_scan/components/brand/empty_state.dart';
 import 'package:sari_scan/components/brand/thumb_bar.dart';

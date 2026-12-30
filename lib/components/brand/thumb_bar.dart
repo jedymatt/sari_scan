@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sari_scan/core/crimped_border.dart';
 
 /// A bottom bar that keeps a screen's main actions within thumb reach.

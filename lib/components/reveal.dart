@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sari_scan/core/motion.dart';
 
 /// Opens up space for [child] when it appears, and closes it when it is null,
